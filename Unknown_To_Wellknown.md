@@ -70,7 +70,7 @@ Treap: [SecondThread](https://codeforces.com/blog/entry/84017)
   - [x] ICPC CERC 2007 I. Robotic Sort
   - [x] QOJ 18789. 수열과 쿼리 31
   - [x] 신촌지역 대학생 프로그래밍 대회 동아리 연합 여름 대회 (SUAPC 2020) Div. 1 L. 카드 셔플
-  - [ ] QOJ 18760. 수열과 쿼리 2
+  - [x] QOJ 18760. 수열과 쿼리 2
   - [ ] COCI 2010/2011 Contest #7 F. UPIT
   - [ ] Petrozavodsk Programming Camp Summer 2016 Day 7: Ural FU Dandelion Contest C. Subtract if Greater!
   - [ ] 2016 ACM-ICPC Asia-Manila Regional Programming Contest I. Imelda’s Shopping Spree
