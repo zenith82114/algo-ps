@@ -295,11 +295,11 @@ Polynomial Division: [hyperbolic](https://hyperbolic.tistory.com/4) / [cubelover
   - [ ] 제 3회 IDTcup C. 아즈텍의 섬
   - [ ] 2021 서울대학교 프로그래밍 경시대회 Division 1 I. 두 트리
 
-## LGV Lemma
+## Lindström–Gessel–Viennot Lemma
 
 [miaowtin](https://codeforces.com/blog/entry/108395) / [OI-Wiki (Chinese)](https://oi-wiki.org/graph/lgv/)
 
-  - [ ] Petrozavodsk Programming Camp Summer 2016 Day 8: DPRK Contest I. Intersection is Not Allowed!
+  - [x] Petrozavodsk Programming Camp Summer 2016 Day 8: DPRK Contest I. Intersection is Not Allowed!
   - [ ] Petrozavodsk Programming Camp Winter 2022 Day 3: Kazakhstan Contest E. Mountains
   - [ ] Open Cup 2020/2021 Stage 14: Grand Prix of Tokyo A. Ascending Matrix
 
