@@ -420,6 +420,7 @@ Polynomial Division: [hyperbolic](https://hyperbolic.tistory.com/4) / [cubelover
 
 ## Half Plane Intersection
 
+  - [x] Balkan OI 2011 Day 1 A. 2circles
   - [ ] ICPC Asia Region, Tokyo 2007 I. Most Distant Point from the Sea
   - [ ] ICPC NEERC 2010 J. Jungle Outpost
 
