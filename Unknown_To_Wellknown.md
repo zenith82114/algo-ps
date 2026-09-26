@@ -210,7 +210,7 @@ $O((V+E) \log E)$: [koosaga](https://koosaga.com/265)
 
 [koosaga](https://codeforces.com/blog/entry/106725)
 
-  - [ ] ICPC CERC 2021 J. Repetitions
+  - [x] ICPC CERC 2021 J. Repetitions
   - [ ] Petrozavodsk Programming Camp Summer 2018 Day 8: Yuhao Du Contest 5, Grand Prix of Zhejiang D. Decomposition
   - [ ] ICPC Seoul Nationalwide Internet Competition 2018 C. Lucid Strings
 
