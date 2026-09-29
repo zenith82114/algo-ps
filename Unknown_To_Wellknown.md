@@ -190,7 +190,7 @@ $O((V+E) \log E)$: [koosaga](https://koosaga.com/265)
 
 [Karuna](https://algoshitpo.github.io/2020/03/23/eertree/) / [Alessio Piergiacomi](https://medium.com/@alessiopiergiacomi/eertree-or-palindromic-tree-82453e75025b)
 
-  - [ ] APIO 2014 A. Palindromes
+  - [x] APIO 2014 A. Palindromes
   - [ ] 전국 대학생 프로그래밍 대회 동아리 연합 UCPC 2018 예선 연습 세션 PD. 가장 긴 공통부분 팰린드롬
   - [ ] The 2020 ICPC Croatian Programming Contest J. Jaki Jovsi
 
