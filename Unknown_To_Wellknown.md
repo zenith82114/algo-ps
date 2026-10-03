@@ -192,7 +192,7 @@ $O((V+E) \log E)$: [koosaga](https://koosaga.com/265)
 
   - [x] APIO 2014 A. Palindromes
   - [ ] 전국 대학생 프로그래밍 대회 동아리 연합 UCPC 2018 예선 연습 세션 PD. 가장 긴 공통부분 팰린드롬
-  - [ ] The 2020 ICPC Croatian Programming Contest J. Jaki Jovsi
+  - [x] The 2020 ICPC Croatian Programming Contest J. Jači Jovsi
 
 ## Suffix Automaton, Suffix Tree
 
