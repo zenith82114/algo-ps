@@ -3,7 +3,7 @@
  * BOJ 8872
  * JUNGOL 2626
  *
- * tree diamater and radius
+ * tree diameter and radius
  * Date: 2025.7.18
  */
 
