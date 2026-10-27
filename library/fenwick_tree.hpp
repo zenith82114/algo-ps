@@ -1,0 +1,26 @@
+#pragma once
+#include<vector>
+
+template <typename T>
+struct fenwick_tree {
+    int n;
+    std::vector<T> a;
+
+    // 0-indexed and zero-initialized.
+    fenwick_tree(int n) : n(n), a(n+1, 0) {}
+
+    // 0 <= i < n
+    void add(int i, T x) {
+        for (++i; i <= n; i += i&-i) a[i] += x;
+    }
+
+    // 0 <= i < n
+    T sum(int i) {
+        T s = 0;
+        for (++i; i > 0; i -= i&-i) s += a[i];
+        return s;
+    }
+
+    // 0 <= i <= j < n
+    T sum(int i, int j) { return sum(j) - sum(i-1); }
+};

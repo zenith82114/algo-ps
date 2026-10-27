@@ -5,15 +5,35 @@ C++ and Python solutions for algorithmic programming problems
 
 ## Environment
 
-- Ubuntu 24.04.4 LTS
+- Ubuntu 24.04.5 LTS
 - gcc 13.3.0 with `-std=gnu++17`
 - Python 3.14.4
 
 ## Organization
 
-The structure of `./sources` follows [QOJ Contest Category](https://qoj.ac/category).
+### `library`
+
+Reusable algorithm routines and helpers in C++. Some are chosen from and tested at [Library Checker](https://judge.yosupo.jp/).
+
+
+### `scripts`
+
+```sh
+# create blank `solve.cpp` and `solve.py`
+bash scripts/init.sh
+
+# compile, run with `input` (default: `input.txt`), and emit a bundled `submit.cpp`
+bash scripts/run.sh file.cpp [input]
+
+# run with `input` (default: `input.txt`)
+bash scripts/run.sh file.py [input]
+```
+
+### `sources`
+
+Similar structure to [QOJ Contest Category](https://qoj.ac/category).
 
 Each solution has been verified on at least one of these online judges:
-- [JUNGOL](https://jungol.co.kr/)
 - [QOJ](https://qoj.ac/)
+- [JUNGOL](https://jungol.co.kr/)
 - [Baekjoon Online Judge (BOJ)](https://www.acmicpc.net/) (read-only as of 2026 Apr 28)

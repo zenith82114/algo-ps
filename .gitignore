@@ -1,5 +1,5 @@
 .vscode/
-scripts/
+scripts_private/
 *.txt
 /*.cpp
 /*.py

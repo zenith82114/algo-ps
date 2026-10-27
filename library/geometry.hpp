@@ -1,0 +1,268 @@
+#pragma once
+#include<algorithm>
+#include<cassert>
+#include<cmath>
+#include<iostream>
+#include<random>
+#include<set>
+#include<tuple>
+#include<type_traits>
+#include<utility>
+#include<vector>
+
+inline constexpr double geo_eps = 1e-5;  // for FP only
+
+// Sign of v, treating |v| <= geo_eps as zero for FP.
+template <class S>
+constexpr int sgn(S v) {
+    if constexpr (std::is_floating_point_v<S>) return (v > geo_eps) - (v < -geo_eps);
+    else return (v > 0) - (v < 0);
+}
+
+// Three-way compare, done in S to avoid overflow (e.g. cmp<long long>(a.x, b.x)).
+template <class S>
+constexpr int cmp(S a, S b) { return sgn(a - b); }
+
+// Coordinates for vec2<int> should satisfy |x|, |y| <= ~1e9 so that differences fit in int
+// and products (dot, cross, l2norm_squared) fit in long long.
+template <class T>
+struct vec2 {
+    // Scalar type of products.
+    using P = std::conditional_t<std::is_integral_v<T>, long long, T>;
+    static constexpr bool is_fp = std::is_floating_point_v<T>;
+
+    T x = 0, y = 0;
+
+    constexpr vec2() = default;
+    constexpr vec2(T x, T y) : x(x), y(y) {}
+
+    constexpr vec2 operator-() const { return vec2(-x, -y); }
+
+    constexpr vec2& operator+=(vec2 o) { x += o.x; y += o.y; return *this; }
+    constexpr vec2& operator-=(vec2 o) { x -= o.x; y -= o.y; return *this; }
+    constexpr vec2& operator*=(T c) { x *= c; y *= c; return *this; }
+    constexpr vec2& operator/=(T c) {
+        static_assert(is_fp, "vec2: requires FP");
+        assert(c != 0); x /= c; y /= c; return *this;
+    }
+
+    friend constexpr vec2 operator+(vec2 a, vec2 b) { return a += b; }
+    friend constexpr vec2 operator-(vec2 a, vec2 b) { return a -= b; }
+    friend constexpr vec2 operator*(vec2 a, T c) { return a *= c; }
+    friend constexpr vec2 operator*(T c, vec2 a) { return a *= c; }
+    friend constexpr vec2 operator/(vec2 a, T c) { return a /= c; }
+
+    // Exact for integers, within geo_eps for FP.
+    friend constexpr bool operator==(vec2 a, vec2 b) {
+        return cmp<P>(a.x, b.x) == 0 && cmp<P>(a.y, b.y) == 0;
+    }
+    friend constexpr bool operator!=(vec2 a, vec2 b) { return !(a == b); }
+    // Lexicographic by (x, y), consistent with operator==.
+    friend constexpr bool operator<(vec2 a, vec2 b) {
+        if (int s = cmp<P>(a.x, b.x)) return s < 0;
+        return cmp<P>(a.y, b.y) < 0;
+    }
+
+    constexpr P dot(vec2 o) const { return P(x) * o.x + P(y) * o.y; }
+    constexpr P cross(vec2 o) const { return P(x) * o.y - P(y) * o.x; }
+    constexpr P l2norm_squared() const { return dot(*this); }
+    double l2norm() const { return std::sqrt(double(l2norm_squared())); }
+    constexpr vec2 perp() const { return vec2(-y, x); }  // rotated 90 degrees CCW
+    double angle() const { return std::atan2(double(y), double(x)); }  // in (-pi, pi]
+
+    void normalize() { *this /= l2norm(); }
+    vec2 unit() const { return *this / l2norm(); }
+
+    // Projection of *this onto the direction of o.
+    constexpr vec2 project(vec2 o) const {
+        static_assert(is_fp, "vec2: requires FP");
+        return o * (dot(o) / o.l2norm_squared());
+    }
+    // Rotated CCW by theta radians.
+    vec2 rotate(double theta) const {
+        static_assert(is_fp, "vec2: requires FP");
+        T c = std::cos(theta), s = std::sin(theta);
+        return vec2(x * c - y * s, x * s + y * c);
+    }
+
+    friend std::istream& operator>>(std::istream& is, vec2& v) { return is >> v.x >> v.y; }
+    friend std::ostream& operator<<(std::ostream& os, vec2 v) { return os << v.x << ' ' << v.y; }
+};
+
+// Orientation of a -> b -> c: 1 if CCW, -1 if CW, 0 if collinear.
+template <class T>
+constexpr int ccw(vec2<T> a, vec2<T> b, vec2<T> c) {
+    return sgn((b - a).cross(c - a));
+}
+
+// Sorts points by argument (-pi, pi], and then by l2 magnitude.
+// Arguments are the same as atan2, except (x<0, y=0) maps to pi
+// and the origin (0, 0) maps to 0.
+template <class T>
+void sort_by_argument(std::vector<vec2<T>>& points) {
+    // treat origin as +x
+    auto dir = [](vec2<T> a) { return a == vec2<T>() ? vec2<T>(1, 0) : a; };
+
+    // argument in (-pi, 0] ?
+    auto le_zero = [](vec2<T> a) {
+        int sy = sgn(a.y);
+        return sy < 0 || (sy == 0 && sgn(a.x) > 0);
+    };
+
+    std::sort(points.begin(), points.end(), [&](vec2<T> a, vec2<T> b) {
+        vec2<T> da = dir(a), db = dir(b);
+        bool la = le_zero(da), lb = le_zero(db);
+        if (la != lb) return la;
+        if (int s = sgn(da.cross(db))) return s > 0;
+        return cmp(a.l2norm_squared(), b.l2norm_squared()) < 0;
+    });
+}
+
+// Duplicate points are harmless and ignored.
+template <class T>
+std::vector<vec2<T>> convex_hull(std::vector<vec2<T>> points) {
+    if (points.empty()) return {};
+
+    std::swap(points[0], *min_element(points.begin(), points.end()));
+    std::sort(points.begin() + 1, points.end(), [o = points[0]](vec2<T> a, vec2<T> b) {
+        int s = ccw(o, a, b);
+        return s ? s > 0 : cmp((a - o).l2norm_squared(), (b - o).l2norm_squared()) < 0;
+    });
+
+    std::vector<vec2<T>> hull;
+    size_t sz = 0;
+    for (auto p : points) {
+        if (sz && p == hull[sz - 1]) continue;
+        while (sz > 1 && ccw(hull[sz - 2], hull[sz - 1], p) <= 0) {
+            hull.pop_back(); --sz;
+        }
+        hull.push_back(p); ++sz;
+    }
+    return hull;
+}
+
+// If there are duplicate points, the returned pair will have distance of zero.
+template <class T>
+std::pair<vec2<T>, vec2<T>> closest_pair(std::vector<vec2<T>> points) {
+    using P = typename vec2<T>::P;
+    assert(points.size() >= 2);
+
+    auto ceil_sqrt = [](P d2) -> P {
+        P r = std::ceil(std::sqrt((double)d2));
+        if constexpr (!vec2<T>::is_fp) {
+            while (r * r < d2) ++r;
+            while (r > 0 && (r - 1) * (r - 1) >= d2) --r;
+        }
+        return r;
+    };
+
+    auto clampT = [](P v) {
+        return (T)std::clamp<P>(v, std::numeric_limits<T>::lowest(), std::numeric_limits<T>::max());
+    };
+
+    std::sort(points.begin(), points.end(), [](vec2<T> a, vec2<T> b) {
+        if (int s = cmp<P>(a.y, b.y)) return s < 0;
+        return cmp<P>(a.x, b.x) < 0;
+    });
+
+    auto md2 = (points[1] - points[0]).l2norm_squared();
+    auto md = ceil_sqrt(md2);
+    std::pair<vec2<T>, vec2<T>> res(points[0], points[1]);
+
+    std::set<vec2<T>> bst;
+    auto it = points.begin();
+
+    for (auto p : points) {
+        while (it < points.end() && it->y + md <= p.y) bst.erase(*(it++));
+
+        auto lb = bst.lower_bound(vec2<T>(clampT(p.x - md), p.y));
+        auto ub = bst.upper_bound(vec2<T>(clampT(p.x + md), p.y));
+
+        for (auto q = lb; q != ub; ++q) {
+            auto d2 = (p - *q).l2norm_squared();
+            if (cmp(md2, d2) > 0) {
+                md2 = d2;
+                md = ceil_sqrt(d2);
+                res = {p, *q};
+            }
+        }
+
+        bst.emplace(p);
+    }
+
+    return res;
+}
+
+template <class T>
+std::pair<vec2<T>, vec2<T>> furthest_pair(const std::vector<vec2<T>>& points) {
+    assert(points.size() >= 2);
+    auto hull = convex_hull(points);
+    int n = hull.size();
+    if (n == 1) return {hull[0], hull[0]};
+
+    auto md = (hull[1] - hull[0]).l2norm_squared();
+    std::pair<vec2<T>, vec2<T>> res(hull[0], hull[1]);
+
+    auto update = [&](int i, int j) {
+        auto d = (hull[j] - hull[i]).l2norm_squared();
+        if (cmp(md, d) < 0) {
+            md = d;
+            res = {hull[i], hull[j]};
+        }
+    };
+
+    auto edge = [&](int i) { return hull[(i+1)%n] - hull[i]; };
+
+    for (int i = 0, j = 1; i < n; ++i) {
+        while (sgn(edge(i).cross(edge(j))) > 0) j = (j+1)%n;
+        update(i, j);
+        update((i+1)%n, j);
+    }
+
+    return res;
+}
+
+std::pair<vec2<double>, double> circumcircle(vec2<double> a, vec2<double> b, vec2<double> c) {
+    b -= a; c -= a;
+    double d = 2. * b.cross(c);
+    assert(sgn(d) != 0);
+    double ux = (c.y * b.l2norm_squared() - b.y * c.l2norm_squared()) / d;
+    double uy = (b.x * c.l2norm_squared() - c.x * b.l2norm_squared()) / d;
+    vec2<double> u(ux, uy);
+    return {u + a, u.l2norm()};
+}
+
+namespace geometry_detail {
+    std::pair<vec2<double>, double> mec_recurse(std::vector<vec2<double>>& p, std::vector<vec2<double>>& s) {
+        if (p.size() == 0) {
+            if (s.size() == 0) return {vec2(0., 0.), -1.};
+            if (s.size() == 1) return {s[0], 0.};
+            if (s.size() == 2) return {(s[0] + s[1]) / 2, (s[0] - s[1]).l2norm() / 2};
+        }
+        if (s.size() == 3) return circumcircle(s[0], s[1], s[2]);
+
+        vec2<double> c;
+        double r;
+
+        auto u = p.back(); p.pop_back();
+        std::tie(c, r) = mec_recurse(p, s);
+        if (cmp((u - c).l2norm(), r) <= 0) {
+            p.push_back(u);
+            return {c, r};
+        }
+
+        s.push_back(u);
+        std::tie(c, r) = mec_recurse(p, s);
+        s.pop_back();
+        p.push_back(u);
+        return {c, r};
+    }
+}
+
+// Welzl's expected O(n).
+// Not tested for `points` with duplicates.
+std::pair<vec2<double>, double> minimum_enclosing_circle(std::vector<vec2<double>> points) {
+    std::shuffle(points.begin(), points.end(), std::default_random_engine());
+    std::vector<vec2<double>> support;
+    return geometry_detail::mec_recurse(points, support);
+}
