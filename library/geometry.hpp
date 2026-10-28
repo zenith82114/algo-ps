@@ -95,6 +95,16 @@ constexpr int ccw(vec2<T> a, vec2<T> b, vec2<T> c) {
     return sgn((b - a).cross(c - a));
 }
 
+// Checks whether two closed line segments ab and cd intersect.
+// If `open == true`, touching at an endpoint is not considered as intersecting.
+template <class T>
+bool intersects(vec2<T> a, vec2<T> b, vec2<T> c, vec2<T> d, bool open = false) {
+    auto ab = ccw(a, b, c) * ccw(a, b, d);
+    auto cd = ccw(c, d, a) * ccw(c, d, b);
+    if (!open) return ab <= 0 && cd <= 0;
+    // TODO: open case
+}
+
 // Sorts points by argument (-pi, pi], and then by l2 magnitude.
 // Arguments are the same as atan2, except (x<0, y=0) maps to pi
 // and the origin (0, 0) maps to 0.

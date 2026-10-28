@@ -6,10 +6,10 @@ struct bcc_graph {
     int n;
     std::vector<std::vector<int>> adj;
     std::vector<int> ord, low, stc;
-    std::vector<std::vector<int>> bccs;
+    std::vector<std::vector<int>> bcf;
 
     bcc_graph(int n)
-    : n(n), adj(n), ord(n, 0), low(n) {}
+    : n(n), adj(n), ord(n, 0), low(n), bcf(n) {}
 
     void add_edge(int x, int y) {
         adj[x].push_back(y);
@@ -29,12 +29,14 @@ struct bcc_graph {
                 low[x] = std::min(low[x], low[y]);
 
                 if (ord[x] <= low[y]) {
-                    bccs.emplace_back();
-                    auto& bcc = bccs.back();
-                    bcc.push_back(x);
+                    int b = bcf.size();
+                    bcf.push_back({x});
+                    bcf[x].push_back(b);
+
                     while (true) {
                         int u = stc.back(); stc.pop_back();
-                        bcc.push_back(u);
+                        bcf[b].push_back(u);
+                        bcf[u].push_back(b);
                         if (u == y) break;
                     }
                 }
@@ -42,13 +44,14 @@ struct bcc_graph {
         }
     }
 
-    void find_bccs() {
+    // Constructs the block-cut forest of the graph.
+    // Neighbors of each vertex >= `n` denote a BCC of size >= 2.
+    // If isolated vertices are to be their own BCC, treat them manually.
+    void build_bcf() {
         int clk = 0;
         for (int x = 0; x < n; ++x) if (!ord[x]) {
-            size_t old_size = bccs.size();
-            dfs(-1, x, clk); stc.pop_back();
-            // detect isolated vertex
-            if (bccs.size() == old_size) bccs.push_back({x});
+            dfs(-1, x, clk);
+            stc.pop_back();
         }
     }
 };

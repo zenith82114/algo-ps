@@ -4,58 +4,26 @@
  * QOJ 192
  *
  * block-cut tree
- * Date: 2026.8.9
+ * Date: 2026.10.27
  */
 
 #include<bits/stdc++.h>
+#include"library/bcc.hpp"
 using namespace std;
 using i64 = int64_t;
+using ll = long long;
 using ii = pair<int, int>;
-const int MAXN = 1e5+4, MAXM = 2e5+4;
 
 int n, m;
-vector<int> gph[MAXN], bct[MAXN+MAXM];
-array<int, MAXN+MAXM> par, cnt;
-array<int, MAXN> dfn, low;
-stack<int> stc;
-int tot;
+vector<int> par, cnt;
 
-void tarjan(int px, int x) {
-    static int clk = 0;
-
-    dfn[x] = low[x] = ++clk;
-    stc.push(x);
-
-    for (int y : gph[x]) if (y != px) {
-        if (dfn[y]) {
-            low[x] = min(low[x], dfn[y]);
-        } else {
-            tarjan(x, y);
-            low[x] = min(low[x], low[y]);
-
-            if (dfn[x] <= low[y]) {
-                int b = ++tot;
-                bct[b].push_back(x);
-                bct[x].push_back(b);
-
-                while (true) {
-                    int u = stc.top(); stc.pop();
-                    bct[b].push_back(u);
-                    bct[u].push_back(b);
-                    if (u == y) break;
-                }
-            }
-        }
-    }
-}
-
-void dfs(int px, int x, vector<int>& bs) {
+void dfs(const vector<vector<int>>& bcf, int px, int x, vector<int>& bs) {
     par[x] = px;
     cnt[x] = (int)(x <= n);
     if (x > n) bs.push_back(x);
 
-    for (int y : bct[x]) if (y != px) {
-        dfs(x, y, bs);
+    for (int y : bcf[x]) if (y != px) {
+        dfs(bcf, x, y, bs);
         cnt[x] += cnt[y];
     }
 }
@@ -64,35 +32,31 @@ int main() {
     cin.tie(0)->sync_with_stdio(0);
 
     cin >> n >> m;
+    bcc_graph gph(n+1);
     while (m--) {
         int x, y; cin >> x >> y;
-        gph[x].push_back(y);
-        gph[y].push_back(x);
+        gph.add_edge(x, y);
     }
+    gph.build_bcf();
+    const auto& bcf = gph.bcf;
+    par.assign(bcf.size(), 0);
+    cnt.assign(bcf.size(), 0);
 
-    dfn.fill(0);
-    tot = n;
-    for (int x = 1; x <= n; ++x) if (!dfn[x]) {
-        tarjan(0, x);
-        stc.pop();
-    }
-
-    i64 ans = 0;
-    par.fill(0);
+    ll ans = 0;
     for (int root = 1; root <= n; ++root) if (!par[root]) {
         vector<int> bs;
-        dfs(-1, root, bs);
+        dfs(bcf, -1, root, bs);
 
-        i64 k = cnt[root];
+        ll k = cnt[root];
         ans -= k*(k-1);
 
         for (int b : bs) {
-            i64 pairs = k*k;
-            for (int x : bct[b]) {
-                i64 a = (par[x] == b ? cnt[x] : k - cnt[b]);
+            ll pairs = k*k;
+            for (int x : bcf[b]) {
+                ll a = (par[x] == b ? cnt[x] : k - cnt[b]);
                 pairs -= a*a;
             }
-            ans += (bct[b].size()-1) * pairs;
+            ans += (bcf[b].size() - 1) * pairs;
         }
     }
 
