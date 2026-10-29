@@ -7,34 +7,11 @@
  */
 
 #include<bits/stdc++.h>
+#include"library/modint.hpp"
 using namespace std;
 using i64 = int64_t;
 using ii = pair<int, int>;
-
-struct mint {
-    const static int MOD = 1e9 + 7;
-    int val;
-    mint(): val(0) {}
-    mint(int v): val(v) {}
-    mint(const mint& x): val(x.val) {}
-
-    friend istream& operator>>(istream& is, mint& x) {
-        return is >> x.val;
-    }
-    friend ostream& operator<<(ostream& os, const mint& x) {
-        return os << x.val;
-    }
-
-    mint operator+(const mint& x) const { return mint(*this) += x; }
-    mint& operator+=(const mint& x) {
-        if ((val += x.val) >= MOD) val -= MOD;
-        return *this;
-    }
-    mint operator*(const mint& x) const { return mint(*this) *= x; }
-    mint& operator*=(const mint& x) {
-        val = (1LL * val * x.val) % MOD; return *this;
-    }
-};
+using mint = modint<int(1e9)+7>;
 using mm = pair<mint, mint>;
 
 class lazy_seg_tree {

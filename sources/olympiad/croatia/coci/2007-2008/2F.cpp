@@ -1,48 +1,47 @@
 /*
- * Croatian Open Competition in Informatics, COCI 2007/2008, Contest #2 F. PRAVOKUTNI
- * BOJ 3008
+ * Croatian Open Competition in Informatics, COCI 2007/2008, Contest #2
+ * F. PRAVOKUTNI
+ * QOJ 17107
  *
  * two pointers
- * Date: 2025.2.19
+ * Date: 2026.10.29
  */
 
 #include<bits/stdc++.h>
+#include"library/geometry.hpp"
 using namespace std;
-using i64 = int64_t;
+using ll = long long;
 
-struct vec2 {
-    int x, y, q;
-    vec2() = default;
-    vec2(int x, int y): x(x), y(y), q(0) {}
+struct orient {
+    vec2<int> v;
+    int q;
+
+    orient(vec2<int> v): v(v), q(0) {}
 };
-
-i64 cross(const vec2& u, const vec2& v) {
-    return (i64)u.x * v.y - (i64)u.y * v.x;
-}
 
 int main() {
     cin.tie(0)->sync_with_stdio(0);
 
     int n; cin >> n;
-    vector<vec2> a(n);
-    for (auto& [x, y, q] : a) cin >> x >> y;
-    i64 cnt[4];
-    i64 ans = 0;
+    vector<vec2<int>> a(n);
+    for (auto& v : a) cin >> v;
+    ll cnt[4];
+    ll ans = 0;
 
     for (int i = 0; i < n; ++i) {
-        vector<vec2> b;
+        vector<orient> b;
         for (int j = 0; j < n; ++j) if (i != j) {
-            b.emplace_back(a[j].x - a[i].x, a[j].y - a[i].y);
+            b.emplace_back(a[j] - a[i]);
         }
-        for (auto& [x, y, q] : b) {
-            while (x < 0 || y <= 0) { swap(x, y); y = -y; ++q; }
+        for (auto& [v, q] : b) {
+            while (v.x < 0 || v.y <= 0) { v = -v.perp(); ++q; }
         }
-        sort(b.begin(), b.end(), [] (const vec2& u, const vec2& v) {
-            return cross(u, v) > 0;
+        sort(b.begin(), b.end(), [] (const orient& i, const orient& j) {
+            return i.v.cross(j.v) > 0;
         });
         for (int l = 0, r = 0; l < n - 1; l = r) {
             memset(cnt, 0, sizeof cnt);
-            while (r < n - 1 && cross(b[l], b[r]) == 0) ++cnt[b[r++].q];
+            while (r < n - 1 && b[l].v.cross(b[r].v) == 0) ++cnt[b[r++].q];
             for (int k = 0; k < 4; ++k) ans += cnt[k] * cnt[(k + 1) & 3];
         }
     }

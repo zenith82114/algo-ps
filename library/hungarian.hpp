@@ -7,9 +7,11 @@
 // Given n*n matrix a, returns a permutation p that minimizes \sum a[i][p(i)].
 std::vector<int> hungarian(const std::vector<std::vector<long long>>& a) {
     int n = a.size();
-    std::vector<long long> fx(n, 0), fy(n, 0), slk(n);
+    std::vector<long long> fx(n), fy(n, 0), slk(n);
     std::vector<int> mx(n, -1), my(n, -1), py(n), slkx(n);
     std::vector<char> inS(n), inT(n);
+
+    for (int i = 0; i < n; ++i) fx[i] = *std::min_element(begin(a[i]), end(a[i]));
 
     for (int m = 0; m < n;) {
         std::fill(begin(py), end(py), -1);

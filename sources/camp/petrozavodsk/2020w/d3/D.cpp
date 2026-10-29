@@ -1,5 +1,6 @@
 /*
- * Petrozavodsk Programming Camp, Winter 2020, Day 3: 300iq Contest 3 D. Disjoint LIS
+ * Petrozavodsk Programming Camp, Winter 2020, Day 3: 300iq Contest 3
+ * D. Disjoint LIS
  * QOJ 834
  *
  * combinatorics; RSK correspondence, Greene's theorem
@@ -7,48 +8,9 @@
  */
 
 #include<bits/stdc++.h>
+#include"library/modint.hpp"
 using namespace std;
-using i64 = int64_t;
-
-struct mint {
-    constexpr static int MOD = 998244353;
-    int val;
-    mint(): val(0) {}
-    mint(i64 v): val(v % MOD) { if (val < 0) val += MOD; }
-    mint(const mint& x): val(x.val) {}
-
-    friend ostream& operator<<(ostream& os, const mint& x) {
-        return os << x.val;
-    }
-    mint operator-() const { return mint(val? MOD-val : 0); }
-    mint pow(int e) const {
-        mint y(1), x(*this);
-        for (; e; e >>= 1) { if (e&1) { y *= x; } x *= x; }
-        return y;
-    }
-    mint inv() const { return pow(MOD - 2); }
-
-    bool operator==(const mint& x) const { return val == x.val; }
-    bool operator!=(const mint& x) const { return val != x.val; }
-    mint operator+(const mint& x) const { return mint(*this) += x; }
-    mint& operator+=(const mint& x) {
-        if ((val += x.val) >= MOD) val -= MOD;
-        return *this;
-    }
-    mint operator-(const mint& x) const { return mint(*this) -= x; }
-    mint& operator-=(const mint& x) {
-        if ((val -= x.val) < 0) val += MOD;
-        return *this;
-    }
-    mint operator*(const mint& x) const { return mint(*this) *= x; }
-    mint& operator*=(const mint& x) {
-        val = (1ll * val * x.val) % MOD; return *this;
-    }
-    mint operator/(const mint& x) const { return mint(*this) /= x; }
-    mint& operator/=(const mint& x) {
-        return (*this) *= x.inv();
-    }
-};
+using mint = modint<998244353>;
 
 int num_rows = 0;
 int row_len[100], col_len[100];

@@ -1,5 +1,6 @@
 /*
- * Asia-Pacific Informatics Olympiad, APIO 2016 A. Boat
+ * Asia-Pacific Informatics Olympiad, APIO 2016
+ * A. Boat
  * JUNGOL 3007
  *
  * DP, combinatorics
@@ -7,52 +8,9 @@
  */
 
 #include<bits/stdc++.h>
+#include"library/modint.hpp"
 using namespace std;
-
-struct mint {
-    constexpr static int MOD = 1e9 + 7;
-    int val;
-    mint(): val(0) {}
-    mint(int v): val(v) {}
-    mint(const mint& x): val(x.val) {}
-
-    friend istream& operator>>(istream& is, mint& x) {
-        return is >> x.val;
-    }
-    friend ostream& operator<<(ostream& os, const mint& x) {
-        return os << x.val;
-    }
-    mint operator-() const { return mint(val? MOD - val : 0); }
-    mint pow(int e) const {
-        mint y(1), x(*this);
-        for (; e; e >>= 1) { if (e&1) { y *= x; } x *= x; }
-        return y;
-    }
-    mint inv() const { return pow(MOD - 2); }
-    mint& operator=(int v) { val = v; return *this; }
-
-    bool operator==(const mint& x) const { return val == x.val; }
-    bool operator!=(const mint& x) const { return val != x.val; }
-    bool operator!() const { return !val; }
-    mint operator+(const mint& x) const { return mint(*this) += x; }
-    mint& operator+=(const mint& x) {
-        if ((val += x.val) >= MOD) val -= MOD;
-        return *this;
-    }
-    mint operator-(const mint& x) const { return mint(*this) -= x; }
-    mint& operator-=(const mint& x) {
-        if ((val -= x.val) < 0) val += MOD;
-        return *this;
-    }
-    mint operator*(const mint& x) const { return mint(*this) *= x; }
-    mint& operator*=(const mint& x) {
-        val = (1LL * val * x.val) % MOD; return *this;
-    }
-    mint operator/(const mint& x) const { return mint(*this) /= x; }
-    mint& operator/=(const mint& x) {
-        return (*this) *= x.inv();
-    }
-};
+using mint = modint<int(1e9)+7>;
 
 int l[512], r[512];
 mint p[512], delta_p[512];
@@ -92,7 +50,7 @@ int main() {
         mint binom(L);
         for (int k = 2; k <= min(K, L); ++k) {
             int now = k&1, pre = ~k&1;
-            binom *= inv_cache[k] * (L - k + 1);
+            binom *= inv_cache[k] * (L - k + 1); // choose(L, k)
             f[now][0] = 0;
             mint fsum(0);
             for (int i = 1; i <= n; ++i) {

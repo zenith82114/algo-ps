@@ -7,61 +7,23 @@
  */
 
 #include<bits/stdc++.h>
+#include"library/modint.hpp"
 using namespace std;
-using i64 = int64_t;
-
-struct mint {
-    constexpr static int MOD = 1e9 + 7;
-    int val;
-    mint(): val(0) {}
-    mint(i64 v): val(v % MOD) { if (val < 0) val += MOD; }
-    mint(const mint& x): val(x.val) {}
-
-    friend ostream& operator<<(ostream& os, const mint& x) {
-        return os << x.val;
-    }
-    mint operator-() const { return mint(val? MOD-val : 0); }
-    mint pow(int e) const {
-        mint y(1), x(*this);
-        for (; e; e >>= 1) { if (e&1) { y *= x; } x *= x; }
-        return y;
-    }
-    mint inv() const { return pow(MOD - 2); }
-
-    bool operator==(const mint& x) const { return val == x.val; }
-    bool operator!=(const mint& x) const { return val != x.val; }
-    mint operator+(const mint& x) const { return mint(*this) += x; }
-    mint& operator+=(const mint& x) {
-        if ((val += x.val) >= MOD) val -= MOD;
-        return *this;
-    }
-    mint operator-(const mint& x) const { return mint(*this) -= x; }
-    mint& operator-=(const mint& x) {
-        if ((val -= x.val) < 0) val += MOD;
-        return *this;
-    }
-    mint operator*(const mint& x) const { return mint(*this) *= x; }
-    mint& operator*=(const mint& x) {
-        val = (1ll * val * x.val) % MOD; return *this;
-    }
-    mint operator/(const mint& x) const { return mint(*this) /= x; }
-    mint& operator/=(const mint& x) {
-        return (*this) *= x.inv();
-    }
-};
+using ll = long long;
+using mint = modint<int(1e9)+7>;
 
 int main() {
     cin.tie(0)->sync_with_stdio(0);
 
     int n; cin >> n;
-    vector<pair<i64, i64> > sph(n);
+    vector<pair<ll, ll> > sph(n);
     for (auto& [x, r] : sph) cin >> x >> r;
     sort(sph.begin(), sph.end());
 
     auto chk = [&] (int i, int j, int k) {
-        auto [xi, ri] = sph[i]; i64 yi = ri*ri - xi*xi;
-        auto [xj, rj] = sph[j]; i64 yj = rj*rj - xj*xj;
-        auto [xk, rk] = sph[k]; i64 yk = rk*rk - xk*xk;
+        auto [xi, ri] = sph[i]; ll yi = ri*ri - xi*xi;
+        auto [xj, rj] = sph[j]; ll yj = rj*rj - xj*xj;
+        auto [xk, rk] = sph[k]; ll yk = rk*rk - xk*xk;
         return (yj-yk)*(xj-xi) <= (yi-yj)*(xk-xj);
     };
 
@@ -76,7 +38,7 @@ int main() {
         h.emplace_back(i); ++sz;
     }
 
-    auto lt_cx = [&] (i64 x, int i, int j) {
+    auto lt_cx = [&] (ll x, int i, int j) {
         auto [xi, ri] = sph[i];
         auto [xj, rj] = sph[j];
         return 2*x*(xj-xi) < ri*ri - rj*rj - xi*xi + xj*xj;

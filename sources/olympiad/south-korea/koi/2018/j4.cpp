@@ -1,30 +1,17 @@
 /*
  * 한국정보올림피아드, KOI 2018, 중등부 4. 공룡 발자국
- * BOJ 15974
- * JUNGOL 3233
+ * QOJ 23255
  *
  * DP, two pointers
- * Date: 2025.1.23
+ * Date: 2026.10.29
  */
 
 #include<bits/stdc++.h>
+#include"library/geometry.hpp"
 using namespace std;
+using vec = vec2<int>;
 
-struct vec2 {
-    int x, y;
-    vec2 operator-(const vec2& v) const {
-        return { x - v.x, y - v.y };
-    }
-};
-int64_t cross(const vec2& v, const vec2& w) {
-    return 1ll*v.x*w.y - 1ll*v.y*w.x;
-}
-int ccw(const vec2& o, const vec2& p, const vec2& q) {
-    auto k = cross(p - o, q - o);
-    return (k < 0) ? -1 : (k ? 1 : 0);
-}
-
-vec2 p[3000];
+vec p[3000];
 int dp[3000][3000][2] {}, opt[3000][3000][2];
 
 int main() {
@@ -32,11 +19,11 @@ int main() {
 
     int n; cin >> n;
     for (int i = 0; i < n; ++i) {
-        cin >> p[i].x >> p[i].y;
+        cin >> p[i];
         if (p[0].y > p[i].y) swap(p[0], p[i]);
         dp[0][i][1] = (int)-1e9;
     }
-    sort(p + 1, p + n, [] (const vec2& v, const vec2& w) {
+    sort(p + 1, p + n, [] (const vec& v, const vec& w) {
         return ccw(p[0], v, w) > 0;
     });
 
@@ -98,7 +85,7 @@ int main() {
     else {
         cout << ans.size() << '\n';
         reverse(ans.begin(), ans.end());
-        for (int i : ans) cout << p[i].x << ' ' << p[i].y << '\n';
+        for (int i : ans) cout << p[i] << '\n';
     }
 
     return 0;

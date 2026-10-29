@@ -1,5 +1,6 @@
 /*
- * JOI Open Contest, JOI Open Contest 2016 C. Skyscraper
+ * JOI Open Contest, JOI Open Contest 2016
+ * C. Skyscraper
  * BOJ 16781
  * JUNGOL 4954
  *
@@ -8,25 +9,10 @@
  */
 
 #include<bits/stdc++.h>
+#include"library/modint.hpp"
 using namespace std;
-using i64 = int64_t;
-constexpr int MOD = 1e9 + 7;
-
-struct mint {
-    int val;
-    mint(): val(0) {}
-    mint(int v): val(v) {}
-
-    mint operator+(const mint& x) const { return mint(*this) += x; }
-    mint& operator+=(const mint& x) {
-        if ((val += x.val) >= MOD) val -= MOD;
-        return *this;
-    }
-    mint operator*(const mint& x) const { return mint(*this) *= x; }
-    mint& operator*=(const mint& x) {
-        val = (1LL * val * x.val) % MOD; return *this;
-    }
-};
+using ll = long long;
+using mint = modint<int(1e9)+7>;
 
 int a[101];
 mint dp[100][101][1001][3] {};

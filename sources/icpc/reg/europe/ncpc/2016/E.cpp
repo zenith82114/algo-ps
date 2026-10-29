@@ -1,6 +1,6 @@
 /*
- * ICPC, Regionals, Europe, Northwestern Europe Regional Contest,
- * Nordic Collegiate Programming Contest, NCPC 2016 E. Exponial
+ * ICPC, Regionals, Europe, Northwestern Europe Regional Contest, Nordic Collegiate Programming Contest, NCPC 2016
+ * E. Exponial
  * JUNGOL 15877
  *
  * Euler's totient function

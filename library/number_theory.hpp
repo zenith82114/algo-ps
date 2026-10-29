@@ -1,4 +1,5 @@
 #pragma once
+#include<algorithm>
 #include<cassert>
 #include<cmath>
 #include<numeric>
@@ -199,13 +200,36 @@ namespace number_theory_detail {
     }
 }
 
-// Factors given n < 2^64 via Pollard's rho and Miller-Rabin test.
+// Returns the sorted prime factors of n.
 // Each factor will appear as many times as it divides n.
-// The order is arbitrary.
 std::vector<long long> factorize(long long n) {
     std::vector<long long> factors;
     number_theory_detail::factorize_into(n, factors);
+    std::sort(factors.begin(), factors.end());
     return factors;
+}
+
+// Returns distinct divisors of n in increasing order.
+std::vector<long long> get_divisors(long long n) {
+    std::vector<long long> factors = factorize(n);
+    size_t m = factors.size();
+
+    std::vector<long long> div { 1 };
+    for (size_t i = 0, j = 1; i < m; i = j) {
+        while (j < m && factors[i] == factors[j]) ++j;
+
+        size_t old = div.size();
+        for (size_t k = 0; k < old; ++k) {
+            long long x = div[k];
+            for (size_t t = i; t < j; ++t) {
+                x *= factors[i];
+                div.push_back(x);
+            }
+        }
+    }
+
+    std::sort(div.begin(), div.end());
+    return div;
 }
 
 enum SieveFlags : unsigned { SIEVE_MU = 1, SIEVE_PHI = 2 };

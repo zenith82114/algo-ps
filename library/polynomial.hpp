@@ -5,6 +5,16 @@
 #include<vector>
 #include"convolution.hpp"
 
+template <class T>
+std::vector<T> poly_add(const std::vector<T>& f, const std::vector<T>& g) {
+    size_t df = f.size(), dg = g.size();
+    std::vector<T> h(f);
+
+    for (size_t i = 0; i < std::min(df, dg); ++i) h[i] += g[i];
+    for (size_t i = df; i < dg; ++i) h.push_back(g[i]);
+    return h;
+}
+
 // Returns g such that f(x)g(x) = 1 (mod x^m), at most up to x^(m-1) term.
 // Newton's method O(m log m).
 template <class T>

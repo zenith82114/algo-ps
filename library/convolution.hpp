@@ -18,7 +18,7 @@ namespace convolution_detail {
         return h;
     }
 
-    inline size_t round_up_power_of_two(size_t n) {
+    inline size_t next_pow2(size_t n) {
         size_t sz = 1; while (sz < n) sz *= 2;
         return sz;
     }
@@ -32,7 +32,7 @@ std::vector<modint<MOD>> convolve(std::vector<modint<MOD>> f, std::vector<modint
     const size_t n = f.size() + g.size() - 1;
     if (std::min(f.size(), g.size()) <= NAIVE_THRESHOLD) return naive(f, g);
 
-    const size_t sz = round_up_power_of_two(n);
+    const size_t sz = next_pow2(n);
     f.resize(sz), g.resize(sz);
     ntt<MOD, G>::transform(f, false), ntt<MOD, G>::transform(g, false);
     for (size_t i = 0; i < sz; ++i) f[i] *= g[i];
@@ -50,7 +50,7 @@ inline std::vector<long long> convolve(const std::vector<long long>& f, const st
     const size_t n = f.size() + g.size() - 1;
     if (std::min(f.size(), g.size()) <= NAIVE_THRESHOLD) return naive(f, g);
 
-    const size_t sz = round_up_power_of_two(n);
+    const size_t sz = next_pow2(n);
     std::vector<cpx> cf(f.begin(), f.end()); cf.resize(sz);
     std::vector<cpx> cg(g.begin(), g.end()); cg.resize(sz);
     fft::transform(cf, false), fft::transform(cg, false);
@@ -63,23 +63,21 @@ inline std::vector<long long> convolve(const std::vector<long long>& f, const st
 }
 
 namespace convolution_detail {
+    constexpr int P1 = 754'974'721, G1 = 11;  // 45 * 2^24 + 1
+    constexpr int P2 = 167'772'161, G2 = 3;   //  5 * 2^25 + 1
+    constexpr int P3 = 469'762'049, G3 = 3;   //  7 * 2^26 + 1
 
-constexpr int P1 = 754'974'721, G1 = 11;  // 45 * 2^24 + 1
-constexpr int P2 = 167'772'161, G2 = 3;   //  5 * 2^25 + 1
-constexpr int P3 = 469'762'049, G3 = 3;   //  7 * 2^26 + 1
-
-// Convolution of the residues of f, g modulo mod, computed modulo the prime P.
-template <int P, int G>
-std::vector<modint<P>> convolve_residues
-(const std::vector<long long>& f, const std::vector<long long>& g, long long mod) {
-    auto lift = [mod](const std::vector<long long>& v) {
-        std::vector<modint<P>> w(v.size());
-        for (size_t i = 0; i < v.size(); ++i) w[i] = (v[i] % mod + mod) % mod;
-        return w;
-    };
-    return convolve<G>(lift(f), lift(g));
-}
-
+    // Convolution of the residues of f, g modulo mod, computed modulo the prime P.
+    template <int P, int G>
+    std::vector<modint<P>> convolve_residues
+    (const std::vector<long long>& f, const std::vector<long long>& g, long long mod) {
+        auto lift = [mod](const std::vector<long long>& v) {
+            std::vector<modint<P>> w(v.size());
+            for (size_t i = 0; i < v.size(); ++i) w[i] = (v[i] % mod + mod) % mod;
+            return w;
+        };
+        return convolve<G>(lift(f), lift(g));
+    }
 }  // namespace convolution_detail
 
 // Modulo an arbitrary mod, via NTT over three primes and CRT. Inputs may be any long long.

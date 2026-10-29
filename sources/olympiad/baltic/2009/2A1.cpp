@@ -1,45 +1,29 @@
 /*
- * Baltic Olympiad in Informatics, BOI 2009 Day 2 A. Rectangle
- * BOJ 2415
+ * Baltic Olympiad in Informatics, BOI 2009 Day 2
+ * A. Rectangle
  * JUNGOL 2451
  *
  * geometry, two pointers
- * Date: 2025.9.28
+ * Date: 2026.10.29
  */
 
 #include<bits/stdc++.h>
+#include"library/geometry.hpp"
 using namespace std;
-using i64 = int64_t;
-
-struct vec2 {
-    int x, y;
-    vec2(int x, int y): x(x), y(y) {}
-    i64 cross(const vec2& other) const {
-        return (i64)x * other.y - (i64)y * other.x;
-    }
-    i64 dot(const vec2& other) const {
-        return (i64)x * other.x + (i64)y * other.y;
-    }
-    i64 norm_sqr() const {
-        return (i64)x * x + (i64)y * y;
-    }
-    bool operator==(const vec2& other) const {
-        return x == other.x && y == other.y;
-    }
-};
+using ll = long long;
+using point = vec2<int>;
+using vect = vec2<int>;
 
 struct elem {
-    vec2 base, dir;
-    elem(int bx, int by, int dx, int dy): base(bx, by), dir(dx, dy) {}
-    bool operator<(const elem& other) const {
-        auto p = make_pair(base.x, base.y);
-        auto other_p = make_pair(other.base.x, other.base.y);
-        if (p != other_p) return p < other_p;
+    vect base, dir;
 
-        i64 ns = dir.norm_sqr(), other_ns = other.dir.norm_sqr();
+    bool operator<(const elem& o) const {
+        if (base != o.base) return base < o.base;
+
+        ll ns = dir.l2norm_squared(), other_ns = o.dir.l2norm_squared();
         if (ns != other_ns) return ns < other_ns;
 
-        return dir.cross(other.dir) > 0;
+        return dir.cross(o.dir) > 0;
     }
 };
 
@@ -47,30 +31,24 @@ int main() {
     cin.tie(0)->sync_with_stdio(0);
 
     int n; cin >> n;
-    vector<vec2> a;
-    for (int i = 0; i < n; ++i) {
-        int x, y; cin >> x >> y;
-        a.emplace_back(x, y);
-    }
+    vector<point> a(n);
+    for (auto& ai : a) cin >> ai;
 
     vector<elem> v;
     for (int i = 0; i < n; ++i)
     for (int j = i + 1; j < n; ++j) {
-        const auto& [xi, yi] = a[i];
-        const auto& [xj, yj] = a[j];
-        v.emplace_back(xi + xj, yi + yj, xi - xj, yi - yj);
+        v.push_back({a[i] + a[j], a[i] - a[j]});
         auto& d = v.back().dir;
-        if (d.y < 0 || (d.y == 0 && d.x < 0)) d.x = -d.x, d.y = -d.y;
+        if (d.y < 0 || (d.y == 0 && d.x < 0)) d = -d;
     }
     const int m = v.size();
     sort(begin(v), end(v));
 
-    i64 ans = 0;
+    ll ans = 0;
     for (int s = 0, e = 0; s < m; s = e) {
         while (e < m &&
             v[s].base == v[e].base &&
-            v[s].dir.norm_sqr() == v[e].dir.norm_sqr()
-        ) ++e;
+            v[s].dir.l2norm_squared() == v[e].dir.l2norm_squared()) ++e;
 
         for (int i = s, j = s; j < e; ++i) {
             while (j < e && v[i].dir.dot(v[j].dir) > 0) {

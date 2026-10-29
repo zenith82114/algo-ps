@@ -1,18 +1,16 @@
 /*
- * Croatian Open Competition in Informatics, COCI 2012/2013, Contest #3 E. HERKABE
- * BOJ 3080
- * JUNGOL 3717
+ * Croatian Open Competition in Informatics, COCI 2012/2013, Contest #3
+ * E. HERKABE
+ * QOJ 16635
  *
  * DnC
- * Date: 2024.2.25
+ * Date: 2026.10.30
  */
 
 #include<bits/stdc++.h>
+#include"library/number_theory.hpp"
 using namespace std;
-
-inline void mul_mod(int& x, int y) {
-    x = (int)((int64_t)x*y%1'000'000'007);
-}
+constexpr int MOD = 1e9+7;
 
 int dnc(const vector<string>& v, int l, int r, int pos) {
     if (l == r) return 1;
@@ -23,8 +21,8 @@ int dnc(const vector<string>& v, int l, int r, int pos) {
 
     for (int s = l, e = l; s < r; s = e) {
         while (e < r && v[s][pos] == v[e][pos]) ++e;
-        mul_mod(ans, dnc(v, s, e, pos+1));
-        mul_mod(ans, ++m);
+        ans = mul_mod(ans, dnc(v, s, e, pos+1), MOD);
+        ans = mul_mod(ans, ++m, MOD);
     }
     return ans;
 }

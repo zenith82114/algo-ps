@@ -1,46 +1,35 @@
 /*
  * 한국정보올림피아드, KOI 2019 2차대회, 고등부 4. 고압선
- * BOJ 17625
- * JUNGOL 3437
+ * QOJ 19929
  *
  * Bulldozer trick
- * Date: 2024.3.3
+ * Date: 2026.10.29
  */
 
 #include<bits/stdc++.h>
+#include"library/geometry.hpp"
 using namespace std;
-using i64 = int64_t;
+using ll = long long;
+using point = vec2<int>;
 
-struct point {
-    i64 x, y;
-    bool operator<(const point& oth) const {
-        return tie(x, y) < tie(oth.x, oth.y);
-    }
-};
-
-struct vec2 {
-    i64 dx, dy;
+struct orient {
+    vec2<int> v;
     int i, j;
     bool prll;
-    vec2(int i, int j, const point& a, const point& b, bool p)
-    : dx{b.x - a.x}, dy{b.y - a.y}, i{i}, j{j}, prll{p} {}
+    orient(int i, int j, const point& a, const point& b, bool prll)
+    : v(b - a), i(i), j(j), prll(prll) {}
 
-    bool operator<(const vec2& oth) const {
-        i64 cx = dy*oth.dx - dx*oth.dy;
-        return cx? cx < 0 : tie(i, j) < tie(oth.i, oth.j);
+    bool operator<(const orient& o) const {
+        int c = ccw(v, o.v);
+        return c ? c > 0 : tie(i, j) < tie(o.i, o.j);
     }
-    bool operator==(const vec2& oth) const {
-        return dy*oth.dx == dx*oth.dy;
+    bool operator==(const orient& o) const {
+        return ccw(v, o.v) == 0;
     }
 };
 
-double pp_dist(const point& a, const point& b) {
-    return hypot(b.x - a.x, b.y - a.y);
-}
-
 double pv_dist(const point& a, const point& b, const point& c) {
-    i64 cp = (b.x - a.x)*(c.y - a.y) - (c.x - a.x)*(b.y - a.y);
-    return abs(cp)/pp_dist(a, b);
+    return abs((b - a).cross(c - a))/l2dist(a, b);
 }
 
 int main() {
@@ -48,15 +37,15 @@ int main() {
 
     int n; cin >> n;
     vector<point> pt(n);
-    for (auto& [x, y] : pt) cin >> x >> y;
+    for (auto& p : pt) cin >> p;
     sort(pt.begin(), pt.end());
 
-    vector<vec2> v;
+    vector<orient> v;
     for (int i =   0; i < n; ++i)
     for (int j = i+1; j < n; ++j) {
         v.emplace_back(i, j, pt[i], pt[j], true);
-        point a { -pt[i].y, pt[i].x };
-        point b { -pt[j].y, pt[j].x };
+        point a = pt[i].perp();
+        point b = pt[j].perp();
         if (!(a < b)) swap(a, b);
         v.emplace_back(i, j, a, b, false);
     }
@@ -66,7 +55,7 @@ int main() {
 
     double ans = 0.;
 
-    for (const auto& [dx, dy, i, j, prll] : v) {
+    for (const auto& [v, i, j, prll] : v) {
         if (prll) {
             swap(pos[i], pos[j]);
             swap(pt[pos[i]], pt[pos[j]]);
@@ -81,7 +70,7 @@ int main() {
             }
         }
         else if (abs(pos[i] - pos[j]) == 1) {
-            ans = max(ans, pp_dist(pt[pos[i]], pt[pos[j]]));
+            ans = max(ans, l2dist(pt[pos[i]], pt[pos[j]]));
         }
     }
 

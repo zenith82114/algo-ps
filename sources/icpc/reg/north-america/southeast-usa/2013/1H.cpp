@@ -1,37 +1,34 @@
 /*
- * ICPC, Regionals, North America,
- * 2013 Southeast USA Regional Programming Contest, Division 1 H. Triangles
- * BOJ 9484 - Bulldozer trick
- * Date: 2024.3.3
+ * ICPC, Regionals, North America, 2013 Southeast USA Regional Programming Contest, Division 1
+ * H. Triangles
+ * JUNGOL 3678
+ *
+ * Bulldozer trick
+ * Date: 2026.10.29
  */
 
 #include<bits/stdc++.h>
+#include"library/geometry.hpp"
 using namespace std;
+using point = vec2<int>;
 
-struct point {
-    int x, y;
-    bool operator<(const point& oth) const {
-        return tie(x, y) < tie(oth.x, oth.y);
+struct orient {
+    int i, j;
+    vec2<int> v;
+
+    orient(int i, int j, const point& a, const point& b) : i(i), j(j), v(b - a) {}
+
+    bool operator<(const orient& o) const {
+        int c = ccw(v, o.v);
+        return c ? c > 0 : tie(i, j) < tie(o.i, o.j);
+    }
+    bool operator==(const orient& o) const {
+        return ccw(v, o.v) == 0;
     }
 };
 
-struct vec2 {
-    int i, j, dx, dy;
-    vec2(int i, int j, const point& a, const point& b)
-    : i{i}, j{j}, dx{b.x - a.x}, dy{b.y - a.y} {}
-    bool operator<(const vec2& oth) const {
-        int cx = dy*oth.dx - dx*oth.dy;
-        return cx? cx < 0 : tie(i, j) < tie(oth.i, oth.j);
-    }
-    bool operator==(const vec2& oth) const {
-        return dy*oth.dx == dx*oth.dy;
-    }
-};
-
-int cross_prod(const point& a, const point& b, const point& c) {
-    int x1 = b.x - a.x, x2 = c.x - a.x;
-    int y1 = b.y - a.y, y2 = c.y - a.y;
-    return abs(x1*y2 - y1*x2);
+int prod(const point& a, const point& b, const point& c) {
+    return abs((b - a).cross(c - a));
 }
 
 int main() {
@@ -40,10 +37,10 @@ int main() {
     int n;
     for (cin >> n; n; cin >> n) {
         vector<point> pt(n);
-        for (auto& [x, y] : pt) cin >> x >> y;
+        for (auto& p : pt) cin >> p;
         sort(pt.begin(), pt.end());
 
-        vector<vec2> v;
+        vector<orient> v;
         for (int i =   0; i < n; ++i)
         for (int j = i+1; j < n; ++j) {
             v.emplace_back(i, j, pt[i], pt[j]);
@@ -53,28 +50,25 @@ int main() {
         vector<int> pos(n); iota(pos.begin(), pos.end(), 0);
         int ans_min = INT32_MAX, ans_max = 0;
 
-        for (const auto& [i, j, dx, dy] : v) {
+        for (auto [i, j, _] : v) {
             swap(pos[i], pos[j]);
             swap(pt[pos[i]], pt[pos[j]]);
 
             int pi = pos[i], pj = pos[j];
             if (pi > pj) swap(pi, pj);
-            int cp;
+
             if (pi > 0) {
-                cp = cross_prod(pt[pi], pt[pj], pt[pi-1]);
-                ans_min = min(ans_min, cp);
-                cp = cross_prod(pt[pi], pt[pj], pt[0]);
-                ans_max = max(ans_max, cp);
+                ans_min = min(ans_min, prod(pt[pi], pt[pj], pt[pi-1]));
+                ans_max = max(ans_max, prod(pt[pi], pt[pj], pt[0]));
             }
             if (pj < n-1) {
-                cp = cross_prod(pt[pi], pt[pj], pt[pj+1]);
-                ans_min = min(ans_min, cp);
-                cp = cross_prod(pt[pi], pt[pj], pt[n-1]);
-                ans_max = max(ans_max, cp);
+                ans_min = min(ans_min, prod(pt[pi], pt[pj], pt[pj+1]));
+                ans_max = max(ans_max, prod(pt[pi], pt[pj], pt[n-1]));
             }
         }
-        cout << (ans_min>>1)<<'.'<<(ans_min&1? 5 : 0) << ' ';
-        cout << (ans_max>>1)<<'.'<<(ans_max&1? 5 : 0) << '\n';
+
+        cout << (ans_min/2)<<'.'<<(ans_min&1 ? 5 : 0) << ' ';
+        cout << (ans_max/2)<<'.'<<(ans_max&1 ? 5 : 0) << '\n';
     }
 
     return 0;

@@ -1,17 +1,17 @@
 /*
  * 한국정보올림피아드, KOI 2018, 고등부 3. 조화로운 행렬
- * BOJ 15977
- * JUNGOL 3236
+ * QOJ 23258
  *
- * O(N log N) LIS
- * Date: 2023.5.12
+ * LIS
+ * Date: 2026.10.30
  */
 
 #include<bits/stdc++.h>
+#include"library/lis.hpp"
 using namespace std;
 
 int main() {
-    ios_base::sync_with_stdio(false); cin.tie(0);
+    cin.tie(0)->sync_with_stdio(0);
 
     int M, N; cin >> M >> N;
     if (M == 2) {
@@ -21,13 +21,8 @@ int main() {
         sort(A.begin(), A.end());
 
         vector<int> v;
-        for (const auto& [x, y] : A) {
-            auto p = lower_bound(v.begin(), v.end(), y);
-            if (p != v.end()) *p = y;
-            else v.emplace_back(y);
-        }
-
-        cout << v.size();
+        for (auto [x, y] : A) v.push_back(y);
+        cout << lis(v).size();
     } else {
         struct iii { int x, y, z; };
         vector<iii> A(N);
@@ -38,28 +33,31 @@ int main() {
             return a.x < b.x;
         });
 
-        vector<map<int, int> > v(1);
-        v[0].emplace(A[0].y, A[0].z);
-        for (int i = 1; i < N; ++i) {
+        vector<map<int, int>> last;
+
+        for (int i = 0; i < N; ++i) {
             const auto& [x, y, z] = A[i];
 
-            int l = 0, r = v.size();
-            while (l != r) {
+            int l = -1, r = last.size();
+            while (l+1 < r) {
                 int m = (l + r)>>1;
-                auto& s = v[m];
+                auto& s = last[m];
                 auto p = s.lower_bound(y);
-                if (p != s.begin() && prev(p)->second < z) l = m+1; else r = m;
+                (p != s.begin() && prev(p)->second < z ? l : r) = m;
             }
-            if (l == (int)v.size()) v.emplace_back(), v.back().emplace(y, z);
+            if (r == (int)last.size()) {
+                last.emplace_back();
+                last.back().emplace(y, z);
+            }
             else {
-                auto& s = v[l];
+                auto& s = last[r];
                 auto p = s.lower_bound(y);
                 while (p != s.end() && p->second > z) p = s.erase(p);
                 s.emplace(y, z);
             }
         }
 
-        cout << v.size();
+        cout << last.size();
     }
 
     return 0;

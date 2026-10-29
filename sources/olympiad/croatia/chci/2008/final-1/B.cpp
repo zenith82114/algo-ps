@@ -5,35 +5,9 @@
  */
 
 #include<bits/stdc++.h>
+#include"library/modint.hpp"
 using namespace std;
-
-struct mint {
-    static int MOD;
-    int val;
-    mint(): val(0) {}
-    mint(int v) {
-        val = (-MOD <= v && v < MOD)? v : v % MOD;
-        if (val < 0) val += MOD;
-    }
-
-    friend istream& operator>>(istream& is, mint& x) {
-        is >> x.val; return is;
-    }
-    friend ostream& operator<<(ostream& os, const mint& x) {
-        return os << x.val;
-    }
-
-    mint operator+(const mint& x) const { return mint(*this) += x; }
-    mint& operator+=(const mint& x) {
-        if ((val += x.val) >= MOD) val -= MOD;
-        return *this;
-    }
-    mint operator*(const mint& x) const { return mint(*this) *= x; }
-    mint& operator*=(const mint& x) {
-        val = (1LL * val * x.val) % MOD; return *this;
-    }
-};
-int mint::MOD = 1'000'000'007;
+using mint = modint<int(1e9)+7>;
 
 array<vector<pair<int, mint> >, 100'001> adj;
 array<pair<mint, mint>, 100'001> memo;

@@ -1,5 +1,5 @@
 /*
- * 한국정보올림피아드, 지역본선 2015, 중등부 3. 369 게임
+ * 한국정보올림피아드, KOI 2015 지역대회, 중등부 3. 369 게임
  * BOJ 10802
  * JUNGOL 2861
  *
@@ -8,31 +8,9 @@
  */
 
 #include<bits/stdc++.h>
+#include"library/modint.hpp"
 using namespace std;
-
-struct mint {
-    static const int MOD = 20150523;
-    int val;
-    mint(): val(0) {}
-    mint(int v): val(v) {}
-
-    friend ostream& operator<<(ostream& os, const mint& x) {
-        return os << x.val;
-    }
-    mint operator+(const mint& x) const { return mint(*this) += x; }
-    mint& operator+=(const mint& x) {
-        if ((val += x.val) >= MOD) val -= MOD;
-        return *this;
-    }
-    mint operator-(const mint& x) const { return mint(*this) -= x; }
-    mint& operator-=(const mint& x) {
-        if ((val -= x.val) < 0) val += MOD;
-        return *this;
-    }
-    friend mint operator*(int c, const mint& x) {
-        return mint((1LL * c * x.val) % MOD);
-    }
-};
+using mint = modint<20150523>;
 
 mint dp[100004][4];
 mint pow_10[100004];
@@ -59,7 +37,7 @@ mint solve(const string& a) {
 }
 
 int main() {
-    ios_base::sync_with_stdio(false); cin.tie(0);
+    cin.tie(0)->sync_with_stdio(0);
 
     dp[0][0] = 1;
     dp[0][1] = 0;

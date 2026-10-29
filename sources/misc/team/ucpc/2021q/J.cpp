@@ -1,48 +1,26 @@
 /*
- * UCPC 2021 Qualifier J. ABBC 만들기
- * JUNGOL 8509
+ * UCPC 2021 Qualifier
+ * J. UCPC 만들기
+ * QOJ 18494
  *
  * DSU on tree (Sack)
- * Date: 2026.5.3
- *
- * For the original version (UCPC 만들기),
- * just modify the `char_to_vec` function.
+ * Date: 2026.10.29
  */
 
 #include<bits/stdc++.h>
+#include"library/geometry.hpp"
 using namespace std;
 using i64 = int64_t;
 const int MAXN = 2e5 + 4;
 
-struct vec2 {
-    int x, y;
-    vec2() = default;
-    vec2(int x, int y): x(x), y(y) {}
-    bool operator<(const vec2& other) const {
-        return make_pair(x, y) < make_pair(other.x, other.y);
-    }
-    bool operator==(const vec2& other) const {
-        return x == other.x && y == other.y;
-    }
-    bool operator!=(const vec2& other) const {
-        return x != other.x || y != other.y;
-    }
-    vec2 operator+(const vec2& other) const {
-        return vec2(x + other.x, y + other.y);
-    }
-    vec2 operator-(const vec2& other) const {
-        return vec2(x - other.x, y - other.y);
-    }
-};
-
 string str;
 vector<int> tree[MAXN];
 int par[MAXN], sz[MAXN];
-vec2 psum[MAXN];
+vec2<int> psum[MAXN];
 
-vec2 char_to_vec(char c) {
-    return c == 'A' ? vec2(1, 2)
-        : c == 'B' ? vec2(0, -1)
+vec2<int> char_to_vec(char c) {
+    return c == 'U' ? vec2(1, 2)
+        : c == 'C' ? vec2(0, -1)
         : vec2(-1, 0);
 }
 
@@ -56,10 +34,10 @@ void prep(int px, int x) {
     }
 }
 
-map<vec2, int> mp;
+map<vec2<int>, int> mp;
 i64 ans = 0;
 
-void update_ans(int x, const vec2& t) {
+void update_ans(int x, const vec2<int>& t) {
     if (auto f = mp.find(t - psum[x]); f != end(mp)) ans += f->second;
     for (int y : tree[x]) if (y != par[x]) update_ans(y, t);
 }
@@ -77,7 +55,7 @@ void solve(int x, bool heavy = false) {
     for (int y : tree[x]) if (y != par[x] && y != hy) solve(y, false);
     if (hy) solve(hy, true);
 
-    vec2 t = psum[x] + psum[x] - char_to_vec(str[x]);
+    vec2<int> t = psum[x] + psum[x] - char_to_vec(str[x]);
     if (auto f = mp.find(t - psum[x]); f != end(mp)) ans += f->second;
 
     mp[psum[x]] += 1;

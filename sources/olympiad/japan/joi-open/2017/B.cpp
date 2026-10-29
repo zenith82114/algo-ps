@@ -1,37 +1,44 @@
 /*
- * JOI Open Contest, JOI Open Contest 2017 B. Bulldozer
- * BOJ 16783 - Bulldozer trick, segment tree (maximum subarray sum)
- * Date: 2024.3.3
+ * JOI Open Contest, JOI Open Contest 2017
+ * B. Bulldozer
+ * QOJ 112
+ *
+ * bulldozer trick, segment tree (maximum subarray sum)
+ * Date: 2026.10.29
  */
 
 #include<bits/stdc++.h>
+#include"library/geometry.hpp"
 using namespace std;
-using i64 = int64_t;
+using ll = long long;
 
 struct point {
-    i64 x, y, val;
+    int x, y, val;
     bool operator<(const point& oth) const {
         return tie(x, y) < tie(oth.x, oth.y);
     }
 };
 
-struct vec2 {
-    int i, j; i64 dx, dy;
-    vec2(int i, int j, const point& a, const point& b)
-    : i{i}, j{j}, dx{b.x - a.x}, dy{b.y - a.y} {}
-    bool operator<(const vec2& oth) const {
-        i64 cx = dy*oth.dx - dx*oth.dy;
-        return cx? cx < 0 : tie(i, j) < tie(oth.i, oth.j);
+struct orient {
+    int i, j;
+    vec2<int> v;
+
+    orient(int i, int j, const point& a, const point& b)
+    : i{i}, j{j}, v(b.x - a.x, b.y - a.y) {}
+
+    bool operator<(const orient& o) const {
+        int c = ccw(v, o.v);
+        return c ? c > 0 : tie(i, j) < tie(o.i, o.j);
     }
-    bool operator==(const vec2& oth) const {
-        return dy*oth.dx == dx*oth.dy;
+    bool operator==(const orient& o) const {
+        return ccw(v, o.v) == 0;
     }
 };
 
 class seg_tree {
     struct node {
-        i64 t, p, s, a;
-        node(i64 x): t{x}, p{x}, s{x}, a{x} {}
+        ll t, p, s, a;
+        node(ll x): t{x}, p{x}, s{x}, a{x} {}
     };
     vector<node> ar;
     int n;
@@ -49,15 +56,15 @@ public:
         n = 1; while (n < sz) n <<= 1;
         ar.resize(n<<1, 0);
     }
-    void set(int i, i64 x) { ar[n|i] = node(x); }
+    void set(int i, ll x) { ar[n|i] = node(x); }
     void build() {
         for (int i = n-1; i; --i) pull(i);
     }
-    void update(int i, i64 x) {
+    void update(int i, ll x) {
         set(i, x);
         for (i = (n|i)>>1; i; i >>= 1) pull(i);
     }
-    i64 query() { return ar[1].a; }
+    ll query() { return ar[1].a; }
 };
 
 int main() {
@@ -68,11 +75,11 @@ int main() {
     for (auto& [x, y, val] : pt) cin >> x >> y >> val;
     sort(pt.begin(), pt.end());
     if (n == 1) {
-        cout << max((i64)0, pt[0].val);
+        cout << max(0, pt[0].val);
         return 0;
     }
 
-    vector<vec2> v;
+    vector<orient> v;
     for (int i =   0; i < n; ++i)
     for (int j = i+1; j < n; ++j) {
         v.emplace_back(i, j, pt[i], pt[j]);
@@ -86,7 +93,7 @@ int main() {
     segt.build();
 
     const int nC2 = v.size();
-    i64 ans = 0;
+    ll ans = 0;
 
     for (int st = 0, en = 0; st < nC2; st = en) {
         while (en < nC2 && v[st] == v[en]) ++en;

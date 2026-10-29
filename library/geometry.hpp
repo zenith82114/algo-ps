@@ -89,20 +89,42 @@ struct vec2 {
     friend std::ostream& operator<<(std::ostream& os, vec2 v) { return os << v.x << ' ' << v.y; }
 };
 
+// Relative angle from a to b: 1 if (0, pi), -1 if (-pi, 0), 0 if collinear.
+template <class T>
+constexpr int ccw(vec2<T> a, vec2<T> b) {
+    return sgn(a.cross(b));
+}
+
 // Orientation of a -> b -> c: 1 if CCW, -1 if CW, 0 if collinear.
 template <class T>
 constexpr int ccw(vec2<T> a, vec2<T> b, vec2<T> c) {
     return sgn((b - a).cross(c - a));
 }
 
+template <class T>
+constexpr double l2dist(vec2<T> a, vec2<T> b) {
+    return (b - a).l2norm();
+}
+
+template <class T>
+constexpr typename vec2<T>::P l2dist_squared(vec2<T> a, vec2<T> b) {
+    return (b - a).l2norm_squared();
+}
+
 // Checks whether two closed line segments ab and cd intersect.
-// If `open == true`, touching at an endpoint is not considered as intersecting.
+// If `open == true`, touching at single point is not considered as intersecting.
 template <class T>
 bool intersects(vec2<T> a, vec2<T> b, vec2<T> c, vec2<T> d, bool open = false) {
-    auto ab = ccw(a, b, c) * ccw(a, b, d);
-    auto cd = ccw(c, d, a) * ccw(c, d, b);
-    if (!open) return ab <= 0 && cd <= 0;
-    // TODO: open case
+    int abc = ccw(a, b, c), abd = ccw(a, b, d);
+    int cda = ccw(c, d, a), cdb = ccw(c, d, b);
+    if (!abc && !abd && !cda && !cdb) {  // all collinear or degenerate
+        if (b < a) std::swap(a, b);
+        if (d < c) std::swap(c, d);
+        auto lo = std::max(a, c), hi = std::min(b, d);
+        return open ? lo < hi : !(hi < lo);
+    }
+    int ab = abc * abd, cd = cda * cdb;
+    return open ? ab < 0 && cd < 0 : ab <= 0 && cd <= 0;
 }
 
 // Sorts points by argument (-pi, pi], and then by l2 magnitude.
@@ -136,7 +158,7 @@ std::vector<vec2<T>> convex_hull(std::vector<vec2<T>> points) {
     std::swap(points[0], *min_element(points.begin(), points.end()));
     std::sort(points.begin() + 1, points.end(), [o = points[0]](vec2<T> a, vec2<T> b) {
         int s = ccw(o, a, b);
-        return s ? s > 0 : cmp((a - o).l2norm_squared(), (b - o).l2norm_squared()) < 0;
+        return s ? s > 0 : cmp(l2dist_squared(o, a), l2dist_squared(o, b)) < 0;
     });
 
     std::vector<vec2<T>> hull;
@@ -149,6 +171,33 @@ std::vector<vec2<T>> convex_hull(std::vector<vec2<T>> points) {
         hull.push_back(p); ++sz;
     }
     return hull;
+}
+
+// `hull` is a convex polygon with no duplicate points.
+// If `proper`, `a` being on the boundary yields `false`.
+template <class T>
+bool inside_convex(const std::vector<vec2<T>>& hull, vec2<T> a, bool proper = false) {
+    size_t n = hull.size();
+    for (size_t i = 0; i < n; ++i) {
+        if (ccw(hull[i], hull[(i+1)%n], a) < (proper ? 1 : 0)) return false;
+    }
+    return true;
+}
+
+// Checks whether closed segment `ab` intersects with proper interior of `hull`.
+// `hull` is a convex polygon with no duplicate points.
+template <class T>
+bool intersects(const std::vector<vec2<T>>& hull, vec2<T> a, vec2<T> b) {
+    size_t n = hull.size();
+    for (size_t i = 0; i < n; ++i) {
+        if (ccw(hull[i], hull[(i+1)%n], a) <= 0 &&
+            ccw(hull[i], hull[(i+1)%n], b) <= 0) return false;
+    }
+    if (std::all_of(hull.begin(), hull.end(),
+        [&](vec2<T> h) { return ccw(a, b, h) >= 0; })) return false;
+    if (std::all_of(hull.begin(), hull.end(),
+        [&](vec2<T> h) { return ccw(a, b, h) <= 0; })) return false;
+    return true;
 }
 
 // If there are duplicate points, the returned pair will have distance of zero.
@@ -175,7 +224,7 @@ std::pair<vec2<T>, vec2<T>> closest_pair(std::vector<vec2<T>> points) {
         return cmp<P>(a.x, b.x) < 0;
     });
 
-    auto md2 = (points[1] - points[0]).l2norm_squared();
+    auto md2 = l2dist_squared(points[0], points[1]);
     auto md = ceil_sqrt(md2);
     std::pair<vec2<T>, vec2<T>> res(points[0], points[1]);
 
@@ -189,7 +238,7 @@ std::pair<vec2<T>, vec2<T>> closest_pair(std::vector<vec2<T>> points) {
         auto ub = bst.upper_bound(vec2<T>(clampT(p.x + md), p.y));
 
         for (auto q = lb; q != ub; ++q) {
-            auto d2 = (p - *q).l2norm_squared();
+            auto d2 = l2dist_squared(p, *q);
             if (cmp(md2, d2) > 0) {
                 md2 = d2;
                 md = ceil_sqrt(d2);
@@ -210,11 +259,11 @@ std::pair<vec2<T>, vec2<T>> furthest_pair(const std::vector<vec2<T>>& points) {
     int n = hull.size();
     if (n == 1) return {hull[0], hull[0]};
 
-    auto md = (hull[1] - hull[0]).l2norm_squared();
+    auto md = l2dist_squared(hull[0], hull[1]);
     std::pair<vec2<T>, vec2<T>> res(hull[0], hull[1]);
 
     auto update = [&](int i, int j) {
-        auto d = (hull[j] - hull[i]).l2norm_squared();
+        auto d = l2dist_squared(hull[i], hull[j]);
         if (cmp(md, d) < 0) {
             md = d;
             res = {hull[i], hull[j]};
