@@ -219,10 +219,22 @@ def declared_names(ts: list):
         return {name} if name else None
     if first in ('struct', 'class', 'union', 'enum'):
         rest = head[1:]
-        if first == 'enum' and rest and rest[0] in ('class', 'struct'):
-            rest = rest[1:]
+        names = set()
+        if first == 'enum':
+            if rest and rest[0] in ('class', 'struct'):
+                rest = rest[1:]
+            else:
+                # Enumerators of an unscoped enum are names in the enclosing scope.
+                body = ts[ts.index('{') + 1:] if '{' in ts else []
+                if '}' in body:
+                    body = body[:body.index('}')]
+                for part in split_top_level(body, ','):
+                    if part and IDENT.fullmatch(part[0]):
+                        names.add(part[0])
+                if not rest or rest[0] == ':':  # anonymous
+                    return names or None
         if rest and IDENT.fullmatch(rest[0]) and (len(rest) == 1 or rest[1] in (':', 'final')):
-            return {rest[0]}
+            return names | {rest[0]}
         return None  # anonymous, specialized or unusual
     if first == 'using':
         if len(head) >= 3 and IDENT.fullmatch(head[1]) and head[2] == '=':
