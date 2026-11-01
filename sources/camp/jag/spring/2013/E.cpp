@@ -5,27 +5,11 @@
  */
 
 #include<bits/stdc++.h>
+#include"library/unionfind.hpp"
 using namespace std;
 using i64 = int64_t;
 using ii = pair<int, int>;
 using iiii = tuple<int, int, int, int>;
-
-class disjoint_sets {
-    int cnt;
-    vector<int> ar;
-    int find(int x) {
-        if (ar[x] < 0) return x;
-        return ar[x] = find(ar[x]);
-    }
-public:
-    disjoint_sets(int sz): cnt(0), ar(sz, -1) {}
-    bool unite(int x, int y) {
-        x = find(x), y = find(y);
-        if (x == y) return false;
-        ar[y] = x; ++cnt; return true;
-    }
-    int get_cnt() { return cnt; }
-};
 
 array<vector<ii>, 100'001> mst;
 array<int, 100'001> par, sz, ch_id, ch_dep, ch_pos, ord;
@@ -79,8 +63,7 @@ public:
 };
 
 int main() {
-    ios_base::sync_with_stdio(false);
-    cin.tie(0); cout.tie(0);
+    cin.tie(0)->sync_with_stdio(0);
 
     int N, M; cin >> N >> M;
     vector<iiii> edges(M);
@@ -90,14 +73,15 @@ int main() {
     }
 
     i64 W = 0;
-    disjoint_sets dsu(N+1);
+    union_find dsu(N+1);
     sort(edges.begin(), edges.end());
-    for (const auto& [w, i, x, y] : edges) if (dsu.unite(x, y)) {
+    for (const auto& [w, i, x, y] : edges) if (!dsu.same(x, y)) {
+        dsu.merge(x, y);
         W += w;
         mst[x].emplace_back(y, i);
         mst[y].emplace_back(x, i);
     }
-    if (dsu.get_cnt() != N-1) {
+    if (dsu.get_size(1) != N-1) {
         while (M--) cout << "-1\n";
         return 0;
     }

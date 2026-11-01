@@ -1,15 +1,15 @@
 /*
  * 한국정보올림피아드, KOI 2014, 고등부 4. 안전한 비상연락망
- * BOJ 10169
- * JUNGOL 2800
+ * QOJ 23202
  *
  * minimum spanning tree, HLD, segment tree
- * Date: 2026.4.30
+ * Date: 2026.11.1
  */
 
 #include<bits/stdc++.h>
+#include"library/unionfind.hpp"
 using namespace std;
-using i64 = int64_t;
+using ll = long long;
 using ii = pair<int, int>;
 const int MAXN = 1e5 + 4, MAXM = 3e5 + 4;
 
@@ -18,21 +18,6 @@ struct edge {
     bool operator<(const edge& other) const {
         return tie(w, id, x, y) < tie(other.w, other.id, other.x, other.y);
     };
-};
-
-class disjoint_sets {
-    vector<int> ar;
-    int _find(int x) {
-        if (ar[x] < 0) return x;
-        return ar[x] = _find(ar[x]);
-    }
-public:
-    disjoint_sets(int sz): ar(sz, -1) {}
-    bool unite(int x, int y) {
-        x = _find(x), y = _find(y);
-        if (x == y) return false;
-        ar[y] = x; return true;
-    }
 };
 
 array<vector<ii>, MAXN> mst;
@@ -99,10 +84,11 @@ int main() {
         id = i; cin >> x >> y >> w;
     }
 
-    i64 W = 0;
-    disjoint_sets dsu(n + 1);
+    ll W = 0;
+    union_find dsu(n + 1);
     sort(begin(edges), end(edges));
-    for (const auto& [w, id, x, y] : edges) if (dsu.unite(x, y)) {
+    for (const auto& [w, id, x, y] : edges) if (!dsu.same(x, y)) {
+        dsu.merge(x, y);
         W += w;
         mst[x].emplace_back(y, id);
         mst[y].emplace_back(x, id);
@@ -123,11 +109,11 @@ int main() {
         if (ord[x] < ord[y]) segt.set_min(ord[x] + 1, ord[y], w);
     }
 
-    vector<i64> ans(m, W);
+    vector<ll> ans(m, W);
     for (const auto& [w, id, x, y] : edges) if (edge_to_ord[id] != -1) {
         int r = segt.query(edge_to_ord[id]);
         ans[id] = (r != INT32_MAX) ? (W - w + r) : -1;
     }
-    for (i64 a : ans) cout << a << '\n';
+    for (ll a : ans) cout << a << '\n';
     return 0;
 }

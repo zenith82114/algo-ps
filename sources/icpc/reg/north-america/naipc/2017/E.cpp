@@ -4,60 +4,40 @@
  * QOJ 6448
  *
  * Aliens trick, minimum spanning tree
- * Date: 2026.8.22
+ * Date: 2026.11.1
  */
 
 #include<bits/stdc++.h>
+#include"library/unionfind.hpp"
 using namespace std;
-using i64 = int64_t;
+using ll = long long;
 using ii = pair<int, int>;
 const int MAXN = 2e5+4;
-const i64 INF = 1e18;
+const ll INF = 1e18;
 
 struct edge {
     int x, y, c;
 
-    bool operator<(const edge& rhs) const { return c < rhs.c; }
+    bool operator<(const edge& o) const { return c < o.c; }
 };
-
-struct disjoint_sets {
-    int ar[MAXN];
-
-    void init(int n) {
-        memset(ar+1, -1, n * sizeof(int));
-    }
-
-    int find(int x) {
-        if (ar[x] < 0) return x;
-        return ar[x] = find(ar[x]);
-    }
-
-    bool unite(int x, int y) {
-        x = find(x), y = find(y);
-        if (x == y) return false;
-        if (ar[x] < ar[y]) swap(x, y);
-        ar[y] += ar[x];
-        ar[x] = y;
-        return true;
-    }
-} dsu;
 
 int n;
 bitset<MAXN> is_sp;
 vector<edge> mixed, same;
 
-pair<i64, int> mst(i64 lmd) {
+pair<ll, int> mst(ll lmd) {
     int cnt = 0, mixed_cnt = 0;
-    i64 cost = 0;
-    dsu.init(n);
+    ll cost = 0;
+    union_find dsu(n+1);
 
     size_t i = 0, j = 0;
     while (i < mixed.size() || j != same.size()) {
-        i64 c1 = (i < mixed.size() ? mixed[i].c + lmd : INF);
-        i64 c2 = (j < same.size()  ? same[j].c        : INF);
+        ll c1 = (i < mixed.size() ? mixed[i].c + lmd : INF);
+        ll c2 = (j < same.size()  ? same[j].c        : INF);
         auto& e = (c1 <= c2 ? mixed[i++] : same[j++]);
 
-        if (dsu.unite(e.x, e.y)) {
+        if (!dsu.same(e.x, e.y)) {
+            dsu.merge(e.x, e.y);
             ++cnt;
             if (c1 <= c2) { ++mixed_cnt; cost += e.c + lmd; }
             else cost += e.c;
@@ -80,16 +60,16 @@ int main() {
     sort(begin(mixed), end(mixed));
     sort(begin(same), end(same));
 
-    i64 B = (i64)1e5*(n-1) + 1;
+    ll B = (ll)1e5*(n-1) + 1;
     int rmax = mst(-B).second;
     if (rmax == -1) { cout << -1; return 0; }
     int rmin = mst(+B).second;
 
     if (w < rmin || rmax < w) { cout << -1; return 0; }
 
-    i64 lo = -B, hi = +B;
+    ll lo = -B, hi = +B;
     while (lo + 1 < hi) {
-        i64 mid = (lo + hi)/2;
+        ll mid = (lo + hi)/2;
         (mst(mid).second >= w ? lo : hi) = mid;
     }
 

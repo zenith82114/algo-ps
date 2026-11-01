@@ -7,7 +7,6 @@ struct scc_graph {
     std::vector<std::vector<int>> adj;
     std::vector<int> ord, low, stc;
     std::vector<char> on_stc;
-    std::vector<std::vector<int>> sccs;
 
     scc_graph(int n)
     : n(n), adj(n), ord(n, 0), low(n), on_stc(n, 0) {}
@@ -16,13 +15,13 @@ struct scc_graph {
         adj[x].push_back(y);
     }
 
-    void dfs(int x, int& clk) {
+    void dfs(int x, int& clk, int& id, std::vector<int>& scc_ids) {
         ord[x] = low[x] = ++clk;
         stc.push_back(x); on_stc[x] = 1;
 
         for (int y : adj[x]) {
             if (!ord[y]) {
-                dfs(y, clk);
+                dfs(y, clk, id, scc_ids);
                 low[x] = std::min(low[x], low[y]);
             }
             else if (on_stc[y]) {
@@ -30,24 +29,25 @@ struct scc_graph {
             }
         }
         if (ord[x] == low[x]) {
-            sccs.emplace_back();
-            auto& scc = sccs.back();
-
             while (stc.back() != x) {
                 int y = stc.back();
                 stc.pop_back(); on_stc[y] = 0;
-                scc.push_back(y);
+                scc_ids[y] = id;
             }
             stc.pop_back(); on_stc[x] = 0;
-            scc.push_back(x);
+            scc_ids[x] = id;
+            ++id;
         }
     }
 
-    // Fills `sccs` in topological order.
-    void find_sccs() {
-        int clk = 0;
-        for (int x = 0; x < n; ++x) if (!ord[x]) dfs(x, clk);
+    // Returns topologically ordered SCC IDs (0-based) of the vertices.
+    std::vector<int> get_scc_id() {
+        std::vector<int> scc_ids(n);
+        int clk = 0, id = 0;
+        for (int x = 0; x < n; ++x) if (!ord[x]) dfs(x, clk, id, scc_ids);
+
         // Tarjan's finds SCCs in anti-topological order.
-        std::reverse(begin(sccs), end(sccs));
+        for (int x = 0; x < n; ++x) scc_ids[x] = id - 1 - scc_ids[x];
+        return scc_ids;
     }
 };

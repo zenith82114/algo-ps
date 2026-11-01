@@ -1,14 +1,16 @@
 /*
- * Asia-Pacific Informatics Olympiad, APIO 2019 B. Bridges
- * BOJ 17635
+ * Asia-Pacific Informatics Olympiad, APIO 2019
+ * B. Bridges
+ * QOJ 185
  *
  * sqrt decomposition, rollback dsu
- * Date: 2025.8.15
+ * Date: 2026.11.1
  */
 
 #include<bits/stdc++.h>
+#include"library/unionfind.hpp"
 using namespace std;
-using i64 = int64_t;
+using ll = long long;
 constexpr int MAXN = 5e4, MAXM = 1e5, MAXQ = 1e5;
 constexpr double HPARAM = 3.;
 
@@ -18,21 +20,6 @@ int ans[MAXQ];
 
 bitset<MAXM> upd;
 vector<int> unions[MAXQ];
-int dsu[MAXN];
-stack<pair<int, int> > logs;
-
-int _find(int x) { return dsu[x] < 0? x : _find(dsu[x]); }
-
-int get_size(int x) { return -dsu[_find(x)]; }
-
-void unite(int x, int y, bool logging) {
-    x = _find(x), y = _find(y);
-    if (x == y) return;
-    if (dsu[x] < dsu[y]) swap(x, y);
-    if (logging) logs.emplace(x, dsu[x]);
-    dsu[y] += dsu[x];
-    dsu[x] = y;
-}
 
 int main() {
     cin.tie(0)->sync_with_stdio(0);
@@ -80,22 +67,22 @@ int main() {
         sort(begin(eids_const), end(eids_const),
             [](int i, int j) { return edg[i].w > edg[j].w; });
 
-        fill(dsu, dsu + n, -1);
+        rollback_union_find dsu(n);
 
         auto iter = begin(eids_const);
         for (int i : qids_2) {
             auto& qi = que[i];
             while (iter < end(eids_const) && edg[*iter].w >= qi.weight) {
-                unite(edg[*iter].x, edg[*iter].y, false);
+                dsu.merge(edg[*iter].x, edg[*iter].y);
                 ++iter;
             }
-            for (int j : unions[i]) unite(edg[j].x, edg[j].y, true);
-            ans[i] = get_size(qi.target);
-            while (!logs.empty()) {
-                auto [x, v] = logs.top(); logs.pop();
-                int y = dsu[x];
-                dsu[y] -= (dsu[x] = v);
+            int cnt = 0;
+            for (int j : unions[i]) if (!dsu.same(edg[j].x, edg[j].y)) {
+                ++cnt;
+                dsu.merge(edg[j].x, edg[j].y);
             }
+            ans[i] = dsu.get_size(qi.target);
+            while (cnt--) dsu.rollback();
         }
 
         for (int i = bs; i < be; ++i) {

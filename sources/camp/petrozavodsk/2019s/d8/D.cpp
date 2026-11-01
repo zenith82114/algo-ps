@@ -1,12 +1,16 @@
 /*
- * Petrozavodsk Programming Camp, Summer 2019, Day 8: Jingzhe Tang Contest 2, XIX Open Cup Onsite D. Honeycomb
- * BOJ 18653 - Gomory-Hu tree; Gusfield's
- * Date: 2026.3.16
+ * Petrozavodsk Programming Camp, Summer 2019, Day 8: Jingzhe Tang Contest 2, XIX Open Cup Onsite
+ * D. Honeycomb
+ * QOJ 6279
+ *
+ * Gomory-Hu tree; Gusfield's
+ * Date: 2026.10.31
  */
 
 #include<bits/stdc++.h>
+#include"library/unionfind.hpp"
 using namespace std;
-using i64 = int64_t;
+using ll = long long;
 using ii = pair<int, int>;
 constexpr int MAXV = 100*100;
 
@@ -14,22 +18,8 @@ string grid[403];
 bitset<MAXV> valid;
 vector<ii> gph[MAXV];
 vector<int> cap;
-array<int, MAXV> par, dsu;
+array<int, MAXV> par;
 array<ii, MAXV> pred;
-
-int dsu_find(int x) {
-    return dsu[x] < 0 ? x : (dsu[x] = dsu_find(dsu[x]));
-}
-
-int dsu_unite(int x, int y) {
-    x = dsu_find(x), y = dsu_find(y);
-    if (x == y) return 0;
-    if (dsu[x] < dsu[y]) swap(x, y);
-    int ret = dsu[x] * dsu[y];
-    dsu[y] += dsu[x];
-    dsu[x] = y;
-    return ret;
-}
 
 int main() {
     cin.tie(0)->sync_with_stdio(0);
@@ -140,10 +130,13 @@ int main() {
             }
         }
 
-        i64 ans = 0;
-        dsu.fill(-1);
+        ll ans = 0;
+        union_find dsu(n*m);
         sort(edges.begin(), edges.end(), greater<>());
-        for (auto [w, x, y] : edges) ans += (i64)w * dsu_unite(x, y);
+        for (auto [w, x, y] : edges) if (!dsu.same(x, y)) {
+            ans += (ll)w * dsu.get_size(x) * dsu.get_size(y);
+            dsu.merge(x, y);
+        }
         cout << "Case #"<<tc<<": " << ans << '\n';
     }
 
