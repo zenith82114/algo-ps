@@ -69,6 +69,12 @@ T inv_mod(T a, T mod) {
     return reduce_mod(u, mod);
 }
 
+// a, b must be in [0, mod).
+template <class T>
+T div_mod(T a, T b, T mod) {
+    return mul_mod(a, inv_mod(b, mod), mod);
+}
+
 // Returns x such that x^2 = a (mod p). p must be a prime.
 int sqrt_mod(int a, int p) {
     a = reduce_mod(a, p);
