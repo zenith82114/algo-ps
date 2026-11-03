@@ -38,12 +38,12 @@ std::vector<T> formal_power_series_inv(const std::vector<T>& f, size_t m) {
 }
 
 namespace polynomial_detail {
-    template <class T>
-    void trim(std::vector<T>& f, size_t sz = std::numeric_limits<size_t>::max()) {
-        if (f.size() > sz) f.resize(sz);
-        while (!f.empty() && f.back() == 0) f.pop_back();
-    }
+template <class T>
+void trim(std::vector<T>& f, size_t sz = std::numeric_limits<size_t>::max()) {
+    if (f.size() > sz) f.resize(sz);
+    while (!f.empty() && f.back() == 0) f.pop_back();
 }
+} // namespace polynomial_detail
 
 // Returns q, r such that f(x) = g(x)q(x) + r(x) and deg(r) < deg(g).
 // f and g must not be empty or contain trailing zeros.

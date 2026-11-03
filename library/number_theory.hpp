@@ -160,51 +160,51 @@ bool miller_rabin(long long n) {
 }
 
 namespace number_theory_detail {
-    std::default_random_engine rng;
-    std::uniform_int_distribution<long long> dist;
+std::default_random_engine rng;
+std::uniform_int_distribution<long long> dist;
 
-    void factorize_into(long long n, std::vector<long long>& factors) {
-        for (; n > 0 && ~n & 1; n >>= 1) factors.push_back(2);
-        if (n <= 1) return;
+void factorize_into(long long n, std::vector<long long>& factors) {
+    for (; n > 0 && ~n & 1; n >>= 1) factors.push_back(2);
+    if (n <= 1) return;
 
-        if (miller_rabin(n)) {
-            factors.push_back(n);
-            return;
-        }
+    if (miller_rabin(n)) {
+        factors.push_back(n);
+        return;
+    }
 
-        const auto G = [] (long long x, long long c, long long n) {
-            return (mul_mod(x, x, n) + c) % n;
-        };
+    const auto G = [] (long long x, long long c, long long n) {
+        return (mul_mod(x, x, n) + c) % n;
+    };
 
-        long long p = 1;
+    long long p = 1;
+    while (p == 1) {
+        long long x = dist(rng) % n;
+        long long y = x;
+        long long c = dist(rng) % n;
         while (p == 1) {
-            long long x = dist(rng) % n;
-            long long y = x;
-            long long c = dist(rng) % n;
-            while (p == 1) {
-                x = G(x, c, n);
-                y = G(G(y, c, n), c, n);
-                p = std::gcd(n, x > y ? x - y : y - x);
-            }
-            if (p == n) p = 1;
+            x = G(x, c, n);
+            y = G(G(y, c, n), c, n);
+            p = std::gcd(n, x > y ? x - y : y - x);
         }
+        if (p == n) p = 1;
+    }
 
-        if (p != n) {
-            factorize_into(p, factors);
-            factorize_into(n / p, factors);
-        }
-        else {
-            for (p = 3; p * p <= n; p += 2) {
-                if (n % p == 0) {
-                    factors.push_back(p);
-                    factorize_into(n / p, factors);
-                    return;
-                }
+    if (p != n) {
+        factorize_into(p, factors);
+        factorize_into(n / p, factors);
+    }
+    else {
+        for (p = 3; p * p <= n; p += 2) {
+            if (n % p == 0) {
+                factors.push_back(p);
+                factorize_into(n / p, factors);
+                return;
             }
-            factors.push_back(n);
         }
+        factors.push_back(n);
     }
 }
+} // namespace number_theory_detail
 
 // Returns the sorted prime factors of n.
 // Each factor will appear as many times as it divides n.
@@ -328,16 +328,16 @@ long long floor_linear_sum(int n, int m, int a, int b) {
 }
 
 namespace number_theory_detail {
-    int power_tower_recurse(const std::vector<int>& a, int i, int phi_m) {
-        if (i == (int)a.size() || phi_m == 1) return 1;
+int power_tower_recurse(const std::vector<int>& a, int i, int phi_m) {
+    if (i == (int)a.size() || phi_m == 1) return 1;
 
-        int r = power_tower_recurse(a, i+1, phi_naive(phi_m));
-        long long b = 1;
-        for (int j = 0; j < r && b < phi_m; ++j) b *= a[i];
-        if (b < phi_m) return b;
-        return pow_mod(a[i], r, phi_m) + phi_m;
-    }
-};
+    int r = power_tower_recurse(a, i+1, phi_naive(phi_m));
+    long long b = 1;
+    for (int j = 0; j < r && b < phi_m; ++j) b *= a[i];
+    if (b < phi_m) return b;
+    return pow_mod(a[i], r, phi_m) + phi_m;
+}
+} // namespace number_theory_detail
 
 // Returns `a[0]^(a[1]^(...)) mod m`, where the powers are resolved right to left.
 int power_tower(const std::vector<int>& a, int m) {

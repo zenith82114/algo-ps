@@ -292,31 +292,31 @@ std::pair<vec2<double>, double> circumcircle(vec2<double> a, vec2<double> b, vec
 }
 
 namespace geometry_detail {
-    std::pair<vec2<double>, double> mec_recurse(std::vector<vec2<double>>& p, std::vector<vec2<double>>& s) {
-        if (p.size() == 0) {
-            if (s.size() == 0) return {vec2(0., 0.), -1.};
-            if (s.size() == 1) return {s[0], 0.};
-            if (s.size() == 2) return {(s[0] + s[1]) / 2, (s[0] - s[1]).l2norm() / 2};
-        }
-        if (s.size() == 3) return circumcircle(s[0], s[1], s[2]);
+std::pair<vec2<double>, double> mec_recurse(std::vector<vec2<double>>& p, std::vector<vec2<double>>& s) {
+    if (p.size() == 0) {
+        if (s.size() == 0) return {vec2(0., 0.), -1.};
+        if (s.size() == 1) return {s[0], 0.};
+        if (s.size() == 2) return {(s[0] + s[1]) / 2, (s[0] - s[1]).l2norm() / 2};
+    }
+    if (s.size() == 3) return circumcircle(s[0], s[1], s[2]);
 
-        vec2<double> c;
-        double r;
+    vec2<double> c;
+    double r;
 
-        auto u = p.back(); p.pop_back();
-        std::tie(c, r) = mec_recurse(p, s);
-        if (cmp((u - c).l2norm(), r) <= 0) {
-            p.push_back(u);
-            return {c, r};
-        }
-
-        s.push_back(u);
-        std::tie(c, r) = mec_recurse(p, s);
-        s.pop_back();
+    auto u = p.back(); p.pop_back();
+    std::tie(c, r) = mec_recurse(p, s);
+    if (cmp((u - c).l2norm(), r) <= 0) {
         p.push_back(u);
         return {c, r};
     }
+
+    s.push_back(u);
+    std::tie(c, r) = mec_recurse(p, s);
+    s.pop_back();
+    p.push_back(u);
+    return {c, r};
 }
+} // namespace geometry_detail
 
 // Welzl's expected O(n).
 // Not tested for `points` with duplicates.
