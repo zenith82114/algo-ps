@@ -19,8 +19,8 @@ Reusable algorithm routines and helpers in C++. Some are chosen from and tested 
 ### `scripts`
 
 ```sh
-# create blank `solve.cpp` and `solve.py`
-bash scripts/init.sh
+# initialize to skeleton code
+bash scripts/init.sh file.[cpp/py]
 
 # compile, run with `input` (default: `input.txt`), and emit a bundled `submit.cpp`
 bash scripts/run.sh file.cpp [input]

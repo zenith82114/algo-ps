@@ -10,7 +10,6 @@ int main() {
 
     return 0;
 }"
-echo "$CODE_CPP" > solve.cpp
 
 CODE_PY="def main() -> None:
     import sys
@@ -19,4 +18,11 @@ CODE_PY="def main() -> None:
 
 if __name__ == \"__main__\":
     main()"
-echo "$CODE_PY" > solve.py
+
+SOURCE="$1"
+
+if [[ "$SOURCE" == *.cpp ]]; then
+    echo "$CODE_CPP" > "$SOURCE"
+elif [[ "$SOURCE" == *.py ]]; then
+    echo "$CODE_PY" > "$SOURCE"
+fi
