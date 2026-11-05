@@ -6,7 +6,7 @@ C++ and Python solutions for algorithmic programming problems
 ## Environment
 
 - Ubuntu 24.04.5 LTS
-- gcc 13.3.0 with `-std=gnu++17`
+- gcc 13.3.0 with `-std=gnu++20`
 - Python 3.14.4
 
 ## Organization
