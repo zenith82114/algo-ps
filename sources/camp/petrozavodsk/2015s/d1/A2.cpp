@@ -1,6 +1,11 @@
 /*
- * ICPC Japanese Alumni Group, JAG Spring Contest 2015 A. Balanced Paths
- * BOJ 11706 - DSU on trees
+ * Petrozavodsk Programming Camp, Summer 2015, Day 1: Japanese Contest
+ * A. Balanced Paths
+ * ICPC Japanese Alumni Group, JAG Spring Contest 2015
+ * A. Balanced Paths
+ * BOJ 11706
+ *
+ * DSU on trees
  * Date: 2026.1.3
  */
 

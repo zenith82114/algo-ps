@@ -1,6 +1,11 @@
 /*
- * ICPC Japanese Alumni Group, JAG Spring Contest 2015 L. Wall Making Game
- * BOJ 11717 - Sprague-Grundy theorem, DP
+ * Petrozavodsk Programming Camp, Summer 2015, Day 1: Japanese Contest
+ * L. Wall Making Game
+ * ICPC Japanese Alumni Group, JAG Spring Contest 2015
+ * L. Wall Making Game
+ * BOJ 11717
+ *
+ * Sprague-Grundy theorem, DP
  * Date: 2023.1.12
  */
 

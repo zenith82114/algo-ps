@@ -1,5 +1,9 @@
 /*
- * ICPC Japanese Alumni Group, JAG Practice Contest for ACM-ICPC Asia Regional 2015 K. Optimal Tournament
+ * Petrozavodsk Programming Camp, Winter 2016, Day 2: Japanese Contest - Asian GP Warm-Up
+ * K. Optimal Tournament
+ * ICPC Japanese Alumni Group, JAG Practice Contest for ACM-ICPC Asia Regional 2015
+ * K. Optimal Tournament
+ *
  * BOJ 13092 - Knuth's DP optimization
  * Date: 2023.9.23
  */

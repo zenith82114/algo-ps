@@ -1,5 +1,9 @@
 /*
- * ICPC Japanese Alumni Group, JAG Practice Contest for ACM-ICPC Asia Regional 2015 H. Donut Decoration
+ * Petrozavodsk Programming Camp, Winter 2016, Day 2: Japanese Contest - Asian GP Warm-Up
+ * H. Donut Decoration
+ * ICPC Japanese Alumni Group, JAG Practice Contest for ACM-ICPC Asia Regional 2015
+ * H. Donut Decoration
+ *
  * BOJ 13089 - lazy segment tree
  * Date: 2024.10.20
  */
