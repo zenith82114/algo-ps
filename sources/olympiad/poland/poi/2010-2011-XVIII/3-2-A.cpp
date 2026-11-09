@@ -1,44 +1,33 @@
 /*
- * Polish Olympiad in Informatics, POI 2010/2011, Stage 3 Day 2 A. Meteors
- * BOJ 8217 - parallel binary search, segment tree
- * Date: 2023.5.4
+ * Polish Olympiad in Informatics, POI 2010/2011, Stage 3 Day 2
+ * A. Meteors
+ * QOJ 320
+ *
+ * parallel binary search, segment tree
+ * Date: 2026.11.9
  */
 
 #include<bits/stdc++.h>
+#include"library/segment_tree.hpp"
 using namespace std;
-using i64 = int64_t;
-
-class seg_tree {
-    int N;
-    vector<i64> ar;
-public:
-    seg_tree(int sz) {
-        for (N = 1; N < sz; N <<= 1);
-        ar.resize(N<<1);
-    }
-    void add(int l, int r, int x) {
-        for (l |= N, r |= N; l <= r; l >>= 1, r >>= 1) {
-            if ( l&1) ar[l++] += x;
-            if (~r&1) ar[r--] += x;
-        }
-    }
-    i64 query(int i) {
-        i64 ans = 0;
-        for (i |= N; i; i >>= 1) ans += ar[i];
-        return ans;
-    }
-};
+using ll = long long;
 
 int main() {
-    ios_base::sync_with_stdio(false);
-    cin.tie(0); cout.tie(0);
+    cin.tie(0)->sync_with_stdio(0);
 
     int N, M; cin >> N >> M;
 
-    vector<vector<int> > own(N);
-    for (int j = 1; j <= M; ++j) {
-        int i; cin >> i;
-        own[--i].emplace_back(j);
+    vector<int> sbase(N+1, 0), sid(M);
+    {
+        vector<vector<int>> own(N);
+        for (int j = 0; j < M; ++j) {
+            int i; cin >> i;
+            own[--i].push_back(j);
+        }
+        for (int i = 0; i < N; ++i) {
+            sbase[i+1] = sbase[i] + own[i].size();
+            copy(own[i].begin(), own[i].end(), sid.begin() + sbase[i]);
+        }
     }
 
     vector<int> P(N); for (int& p : P) cin >> p;
@@ -46,33 +35,35 @@ int main() {
     int K; cin >> K;
     struct query { int l, r, a; };
     vector<query> Q(K);
-    for (auto& [l, r, a] : Q) cin >> l >> r >> a;
+    for (auto& [l, r, a] : Q) { cin >> l >> r >> a; --l; }
 
-    vector<int> lo(N, 0), hi(N, K);
-    vector<vector<int> > ls(K);
+    vector<int> lo(N, -1), hi(N, K);
 
     for (int iter = 1; iter <= K; iter <<= 1) {
-        for (auto& l : ls) l.clear();
-        for (int i = 0; i < N; ++i) if (lo[i] != hi[i])
-            ls[(lo[i] + hi[i])>>1].emplace_back(i);
+        vector<int> qbase(K+1, 0), qid(N);
+        for (int i = 0; i < N; ++i) if (lo[i] +1 < hi[i]) ++qbase[(lo[i] + hi[i])>>1];
+        partial_sum(qbase.begin(), qbase.end(), qbase.begin());
+        for (int i = 0; i < N; ++i) if (lo[i] +1 < hi[i]) qid[--qbase[(lo[i] + hi[i])>>1]] = i;
 
-        seg_tree segt(M+1);
+        dual_segment_tree<ll, ll, plus{}, plus{}, integral_constant<ll, 0>{}> segt(M+1, 0);
 
         for (int k = 0; k < K; ++k) {
             const auto& [l, r, a] = Q[k];
-            if (l <= r)
-                segt.add(l, r, a);
-            else
-                segt.add(l, M, a), segt.add(1, r, a);
-            for (int i : ls[k]) {
-                i64 ans = 0;
-                for (int j : own[i]) ans = min(ans + segt.query(j), (i64)1e9+1);
-                if (ans < P[i]) lo[i] = k+1; else hi[i] = k;
+            if (l < r) segt.apply(l, r, a);
+            else       segt.apply(l, M, a), segt.apply(0, r, a);
+
+            for (int t = qbase[k]; t < qbase[k+1]; ++t) {
+                int i = qid[t];
+                ll ans = 0;
+                for (int u = sbase[i]; u < sbase[i+1]; ++u) {
+                    ans = min(ans + segt.get(sid[u]), (ll)1e9+1);
+                }
+                (ans < P[i] ? lo : hi)[i] = k;
             }
         }
     }
 
-    for (int k : lo) if (k < K) cout << k+1 << '\n'; else cout << "NIE\n";
+    for (int k : hi) if (k < K) cout << k+1 << '\n'; else cout << "NIE\n";
 
     return 0;
 }

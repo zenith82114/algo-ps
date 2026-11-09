@@ -1,50 +1,17 @@
 /*
- * JOI 2016/2017 Spring Camp Day 1 B. Port Facility
+ * JOI 2016/2017 Spring Camp Day 1
+ * B. Port Facility
  * QOJ 361
  *
  * segment tree, bipartite graph recognition
- * Date: 2026.6.14
+ * Date: 2026.11.9
  */
 
 #include<bits/stdc++.h>
+#include"library/segment_tree.hpp"
 using namespace std;
 using ii = pair<int, int>;
 const int MOD = 1e9 + 7;
-
-class seg_tree {
-    ii (*comp)(const ii&, const ii&);
-    vector<ii> ar;
-    int n, nil;
-public:
-    seg_tree(int sz, int val, ii (*func)(const ii&, const ii&))
-    : comp{func}, nil{val} {
-        n = 1; while (n < sz) n <<= 1;
-        ar.resize(n<<1, ii(nil, -1));
-    }
-    void ins(int i, ii x) {
-        ar[i |= n] = x;
-        for (i >>= 1; i; i >>= 1) {
-            ar[i] = comp(ar[i<<1], ar[i<<1|1]);
-        }
-    }
-    void del(int i) {
-        ar[i |= n] = ii(nil, -1);
-        for (i >>= 1; i; i >>= 1) {
-            ar[i] = comp(ar[i<<1], ar[i<<1|1]);
-        }
-    }
-    ii qry(int i, int j) {
-        ii ans(nil, -1);
-        for (i |= n, j |= n; i <= j; i >>= 1, j >>= 1) {
-            if ( i&1) ans = comp(ans, ar[i++]);
-            if (~j&1) ans = comp(ans, ar[j--]);
-        }
-        return ans;
-    }
-};
-
-ii ii_min(const ii& a, const ii& b) { return min(a, b); }
-ii ii_max(const ii& a, const ii& b) { return max(a, b); }
 
 int main() {
     cin.tie(0)->sync_with_stdio(0);
@@ -57,12 +24,14 @@ int main() {
         seq[--R[i]] = i;
     }
 
-    seg_tree max_segt(2*n, INT32_MIN, ii_max);
-    seg_tree min_segt(2*n, INT32_MAX, ii_min);
+    auto e_max = [](){ return ii(INT32_MIN, -1); };
+    auto e_min = [](){ return ii(INT32_MAX, -1); };
+    segment_tree<ii, ranges::max, e_max> max_segt(2*n);
+    segment_tree<ii, ranges::min, e_min> min_segt(2*n);
 
     for (int i = 0; i < n; ++i) {
-        max_segt.ins(L[i], ii(R[i], i));
-        min_segt.ins(R[i], ii(L[i], i));
+        max_segt.set(L[i], ii(R[i], i));
+        min_segt.set(R[i], ii(L[i], i));
     }
 
     stack<int> stk;
@@ -73,22 +42,23 @@ int main() {
         ans = (ans<<1)%MOD;
 
         stk.emplace(i); vis[i] = 1;
-        max_segt.del(L[i]);
-        min_segt.del(R[i]);
+        max_segt.set(L[i], e_max());
+        min_segt.set(R[i], e_min());
+
         while (!stk.empty()) {
             int x = stk.top();
-            auto [yr, y] = max_segt.qry(L[x], R[x]);
+            auto [yr, y] = max_segt.prod(L[x], R[x]+1);
             if (R[x] < yr) {
                 stk.emplace(y); vis[y] = vis[x]^3;
-                max_segt.del(L[y]);
-                min_segt.del(R[y]);
+                max_segt.set(L[y], e_max());
+                min_segt.set(R[y], e_min());
                 continue;
             }
-            auto [zl, z] = min_segt.qry(L[x], R[x]);
+            auto [zl, z] = min_segt.prod(L[x], R[x]+1);
             if (zl < L[x]) {
                 stk.emplace(z); vis[z] = vis[x]^3;
-                max_segt.del(L[z]);
-                min_segt.del(R[z]);
+                max_segt.set(L[z], e_max());
+                min_segt.set(R[z], e_min());
                 continue;
             }
             stk.pop();

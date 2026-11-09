@@ -1,72 +1,54 @@
 /*
- * ICPC, Regionals, Northern Eurasia, Northern Eurasia Finals 2018 K. King Kog's Reception
- * BOJ 16670
- * JUNGOL 12710
+ * ICPC, Regionals, Northern Eurasia, Northern Eurasia Finals 2018
+ * K. King Kog's Reception
+ * QOJ 5399
  *
  * segment tree
- * Date: 2025.8.27
+ * Date: 2026.11.11
  */
 
 #include<bits/stdc++.h>
+#include"library/segment_tree.hpp"
 using namespace std;
-using i64 = int64_t;
-constexpr int TN = 1<<20;
+using ll = long long;
+constexpr int MAXT = 1e6+4;
 
-struct node {
-    i64 tot, end;
-    node(): tot(0), end(0) {}
-    node(i64 t, i64 e): tot(t), end(e) {}
-    node operator+(const node& rhs) const {
-        return node(tot + rhs.tot, max(rhs.end, end + rhs.tot));
-    }
-} segt[2*TN];
-
-void pull(int i) {
-    segt[i] = segt[i<<1] + segt[i<<1|1];
+struct S { ll tot, end; };
+S op(S l, S r) {
+    return S{l.tot + r.tot, max(r.end, l.end + r.tot)};
 }
-
-void segt_init() {
-    for (int i = 0; i < TN; ++i) segt[i|TN].end = i;
-    for (int i = TN - 1; i; --i) pull(i);
-}
-
-void segt_upd(int t, int d) {
-    int i = t|TN;
-    segt[i].tot += d;
-    segt[i].end += d;
-    for (i >>= 1; i; i >>= 1) pull(i);
-}
-
-node segt_qry(int t) {
-    node ansl, ansr;
-    for (int l = TN, r = t|TN; l <= r; l >>= 1, r >>= 1) {
-        if ( l&1) ansl = ansl + segt[l++];
-        if (~r&1) ansr = segt[r--] + ansr;
-    }
-    return ansl + ansr;
-}
-
-pair<int, int> que[300'004];
+S e() { return S{0, 0}; }
 
 int main() {
     cin.tie(0)->sync_with_stdio(0);
 
-    segt_init();
     int q; cin >> q;
+    vector<pair<int, int>> que(q+1);
+
+    segment_tree<S, op, e> segt([]() {
+        vector<S> init(MAXT);
+        for (int t = 0; t < MAXT; ++t) init[t] = {0, t};
+        return init;
+    }());
+
     for (int j = 1; j <= q; ++j) {
         char op; cin >> op;
         if (op == '+') {
             auto& [t, d] = que[j]; cin >> t >> d;
-            segt_upd(t, d);
+            S s = segt.get(t);
+            s.tot += d; s.end += d;
+            segt.set(t, s);
         }
         else if (op == '-') {
             int k; cin >> k;
             const auto& [t, d] = que[k];
-            segt_upd(t, -d);
+            S s = segt.get(t);
+            s.tot -= d; s.end -= d;
+            segt.set(t, s);
         }
         else {
             int t; cin >> t;
-            cout << (segt_qry(t).end - t) << '\n';
+            cout << (segt.prod(0, t+1).end - t) << '\n';
         }
     }
 

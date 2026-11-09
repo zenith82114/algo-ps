@@ -1,12 +1,16 @@
 /*
- * Central Europe Olympiad in Informatics, CEOI 2018, Day 2 A. Fibonacci Representations
- * BOJ 16029 - Zeckendorf's theorem, BBST, segment tree
- * Date: 2026.1.19
+ * Central Europe Olympiad in Informatics, CEOI 2018, Day 2
+ * A. Fibonacci Representations
+ * QOJ 798
+ *
+ * Zeckendorf's theorem, BBST, segment tree
+ * Date: 2026.11.11
  */
 
 #include<bits/stdc++.h>
+#include"library/segment_tree.hpp"
 using namespace std;
-using i64 = int64_t;
+using ll = long long;
 using ii = pair<int, int>;
 const int MAXN = 1e5 + 4;
 const int MOD = 1e9 + 7;
@@ -69,64 +73,34 @@ void add_fib(int x) {
 struct matrix {
     int d[2][2];
 
-    void init(int k) {
-        d[0][0] = 1; d[0][1] = 0;
-        d[1][0] = k; d[1][1] = 1;
-    }
     void mul(const matrix& A, const matrix& B) {
-        d[0][0] = (1ll*A.d[0][0]*B.d[0][0] + 1ll*A.d[0][1]*B.d[1][0]) % MOD;
-        d[0][1] = (1ll*A.d[0][0]*B.d[0][1] + 1ll*A.d[0][1]*B.d[1][1]) % MOD;
-        d[1][0] = (1ll*A.d[1][0]*B.d[0][0] + 1ll*A.d[1][1]*B.d[1][0]) % MOD;
-        d[1][1] = (1ll*A.d[1][0]*B.d[0][1] + 1ll*A.d[1][1]*B.d[1][1]) % MOD;
+        d[0][0] = ((ll)A.d[0][0]*B.d[0][0] + (ll)A.d[0][1]*B.d[1][0]) % MOD;
+        d[0][1] = ((ll)A.d[0][0]*B.d[0][1] + (ll)A.d[0][1]*B.d[1][1]) % MOD;
+        d[1][0] = ((ll)A.d[1][0]*B.d[0][0] + (ll)A.d[1][1]*B.d[1][0]) % MOD;
+        d[1][1] = ((ll)A.d[1][0]*B.d[0][1] + (ll)A.d[1][1]*B.d[1][1]) % MOD;
     }
 };
 
-struct seg_tree {
-    struct node {
-        matrix m;
-        int a, b;
-        bool valid;
-        void init(ii& v) {
-            tie(a, b) = v;
-            m.init((b - a) / 2);
-            valid = false;
-        }
-    };
-
-    int N;
-    vector<node> tr;
-
-    void init(int sz) {
-        N = 1; while (N < sz) N *= 2;
-        tr.resize(2*N);
-    }
-    void init_node(int i, ii& v) { tr[i|N].init(v); }
-    void toggle(int i) {
-        i |= N;
-        tr[i].valid = !tr[i].valid;
-        for (i /= 2; i; i /= 2) {
-            const auto& lc = tr[2*i];
-            const auto& rc = tr[2*i + 1];
-
-            tr[i].valid = lc.valid | rc.valid;
-            if (!lc.valid) tr[i] = rc;
-            else if (!rc.valid) tr[i] = lc;
-            else {
-                tr[i].a = lc.a;
-                tr[i].b = rc.b;
-                int g = rc.a - lc.b;
-                tr[i].m.d[0][0] = 1; tr[i].m.d[0][1] = (g - 1) / 2;
-                tr[i].m.d[1][0] = 1; tr[i].m.d[1][1] = g / 2;
-                matrix temp;
-                temp.mul(lc.m, tr[i].m);
-                tr[i].m.mul(temp, rc.m);
-            }
-        }
-    }
-    int query() const {
-        return (tr[1].m.d[0][0] + tr[1].m.d[0][1]) % MOD;
-    }
-} segt;
+struct S {
+    matrix m;
+    int a, b;
+    bool valid;
+};
+S e() { return S{matrix{}, 0, 0, false}; }
+S op(S l, S r) {
+    if (!l.valid) return r;
+    if (!r.valid) return l;
+    S s;
+    s.valid = true;
+    s.a = l.a;
+    s.b = r.b;
+    int g = r.a - l.b;
+    s.m.d[0][0] = 1; s.m.d[0][1] = (g-1)/2;
+    s.m.d[1][0] = 1; s.m.d[1][1] = g/2;
+    matrix temp;
+    temp.mul(l.m, s.m); s.m.mul(temp, r.m);
+    return s;
+}
 
 int main() {
     cin.tie(0)->sync_with_stdio(0);
@@ -145,16 +119,32 @@ int main() {
     sort(all.begin(), all.end());
     all.erase(unique(all.begin(), all.end()), all.end());
 
-    segt.init(all.size());
-    for (int i = 0; i < (int)all.size(); ++i) segt.init_node(i, all[i]);
-    segt.toggle(0);
+    segment_tree<S, op, e> segt([&]() {
+        vector<S> init(all.size());
+        for (int i = 0; i < (int)all.size(); ++i) {
+            auto& s = init[i];
+            tie(s.a, s.b) = all[i];
+            s.m.d[0][0] = 1; s.m.d[0][1] = 0;
+            s.m.d[1][0] = (s.b - s.a)/2; s.m.d[1][1] = 1;
+        }
+        return init;
+    }());
+
+    auto toggle = [&](int i) {
+        S s = segt.get(i);
+        s.valid = !s.valid;
+        segt.set(i, s);
+    };
+
+    toggle(0);
 
     for (clk = 0; clk < n; ++clk) {
         for (auto v : events[clk]) {
             int i = lower_bound(all.begin(), all.end(), v) - all.begin();
-            segt.toggle(i);
+            toggle(i);
         }
-        cout << segt.query() << '\n';
+        S p = segt.all_prod();
+        cout << (p.m.d[0][0] + p.m.d[0][1]) % MOD << '\n';
     }
 
     return 0;

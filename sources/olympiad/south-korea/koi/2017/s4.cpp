@@ -1,64 +1,43 @@
 /*
  * 한국정보올림피아드, KOI 2017, 고등부 4. 조개 줍기
- * BOJ 14870
- * JUNGOL 3081
+ * QOJ 23249
  *
  * DP, segment tree, two pointers
- * Date: 2023.7.26
+ * Date: 2026.11.9
  */
 
 #include<bits/stdc++.h>
+#include"library/segment_tree.hpp"
 using namespace std;
-using i64 = int64_t;
-
-class seg_tree {
-    vector<i64> ar;
-    int N;
-public:
-    void init(const vector<i64>& v) {
-        int sz = v.size();
-        N = 1; while (N < sz) N <<= 1;
-        ar.resize(N<<1);
-        copy(v.begin(), v.end(), ar.begin() + N);
-    }
-    void add(int i, int j, int k) {
-        for (i |= N, j |= N; i <= j; i >>= 1, j >>= 1) {
-            if ( i&1) ar[i++] += k;
-            if (~j&1) ar[j--] += k;
-        }
-    }
-    i64 query(int i) const {
-        i64 ans = 0;
-        for (i |= N; i; i >>= 1) ans += ar[i];
-        return ans;
-    }
-} segt[1501];
+using ll = long long;
 
 int main() {
-    ios_base::sync_with_stdio(false); cin.tie(0);
+    cin.tie(0)->sync_with_stdio(0);
 
     int N; cin >> N;
-    vector<i64> dp0(N+1), dp1(N+1);
-    i64 ans = 0;
-
-    segt[0].init(dp1);
-    for (int i = 1; i <= N; ++i) {
-        for (int j = 1; j <= N; ++j) {
-            cin >> dp1[j];
-            dp1[j] += max(dp0[j], dp1[j-1]);
-            ans += dp1[j];
+    vector<dual_segment_tree<ll, ll, plus{}, plus{}, integral_constant<ll, 0>{}>> segt;
+    ll ans = 0;
+    {
+        vector<ll> dp0(N+1), dp1(N+1);
+        segt.emplace_back(dp1);
+        for (int i = 1; i <= N; ++i) {
+            for (int j = 1; j <= N; ++j) {
+                cin >> dp1[j];
+                dp1[j] += max(dp0[j], dp1[j-1]);
+                ans += dp1[j];
+            }
+            segt.emplace_back(dp1);
+            dp1.swap(dp0);
         }
-        segt[i].init(dp1);
-        dp1.swap(dp0);
     }
     cout << ans << '\n';
 
     vector<int> st(N+1), ed(N+1);
-    auto f = [] (int i, int j) { return segt[i].query(j); };
+    auto f = [&](int i, int j) { return segt[i].get(j); };
 
     for (int q = 0; q < N; ++q) {
         char op; int i0, j0; cin >> op >> i0 >> j0;
-        int k = op == 'U'? +1 : -1;
+        int k = op == 'U' ? +1 : -1;
 
         st[i0] = ed[i0] = j0;
         for (int& e = ed[i0]; e < N; ++e) {
@@ -85,7 +64,7 @@ int main() {
 
         for (int i = i0; i < i1; ++i) {
             ans += k * (ed[i] - st[i] + 1);
-            segt[i].add(st[i], ed[i], k);
+            segt[i].apply(st[i], ed[i] + 1, k);
         }
         cout << ans << '\n';
     }

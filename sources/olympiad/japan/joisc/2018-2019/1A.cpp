@@ -3,33 +3,15 @@
  * A. Examination
  * QOJ 62
  *
- * segment tree, sweep line
- * Date: 2026.10.4
+ * Fenwick tree, sweep line
+ * Date: 2026.11.11
  */
 
 #include<bits/stdc++.h>
+#include"library/fenwick_tree.hpp"
 using namespace std;
-using i64 = int64_t;
+using ll = long long;
 using ii = pair<int, int>;
-
-struct fenwick_tree {
-    int n;
-    vector<int> ar;
-
-    fenwick_tree(int n) : n(n), ar(n+1, 0) {}
-
-    void add(int i) {
-        for (; i <= n; i += i&-i) ar[i]++;
-    }
-
-    int sum(int i) {
-        int s = 0;
-        for (; i > 0; i -= i&-i) s += ar[i];
-        return s;
-    }
-
-    int sum(int i, int j) { return sum(j) - sum(i-1); }
-};
 
 int main() {
     cin.tie(0)->sync_with_stdio(0);
@@ -54,25 +36,25 @@ int main() {
     {
         sort(begin(ord), end(ord), [&](int a, int b) { return S[a] > S[b]; });
         sort(begin(case1), end(case1), [&](int a, int b) { return X[a] > X[b]; });
-        fenwick_tree bit(n);
+        fenwick_tree<int> bit(n);
 
         int i = 0;
         for (int j : case1) {
-            for (; i < n && S[ord[i]] >= X[j]; ++i) bit.add(encT(T[ord[i]])+1);
-            ans[j] = i - bit.sum(encT(Y[j]));
+            for (; i < n && S[ord[i]] >= X[j]; ++i) bit.add(encT(T[ord[i]]), 1);
+            ans[j] = i - bit.sum(encT(Y[j]) -1);
         }
     }
     {
         sort(begin(ord), end(ord), [&](int a, int b) { return S[a] + T[a] > S[b] + T[b]; });
         sort(begin(case2), end(case2), [&](int a, int b) { return Z[a] > Z[b]; });
-        fenwick_tree bitS(n), bitT(n);
+        fenwick_tree<int> bitS(n), bitT(n);
 
         int i = 0;
         for (int j : case2) {
             for (; i < n && S[ord[i]] + T[ord[i]] >= Z[j]; ++i) {
-                bitS.add(encS(S[ord[i]])+1), bitT.add(encT(T[ord[i]])+1);
+                bitS.add(encS(S[ord[i]]), 1), bitT.add(encT(T[ord[i]]), 1);
             }
-            ans[j] = i - bitS.sum(encS(X[j])) - bitT.sum(encT(Y[j]));
+            ans[j] = i - bitS.sum(encS(X[j]) -1) - bitT.sum(encT(Y[j]) -1);
         }
     }
 

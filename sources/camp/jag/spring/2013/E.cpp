@@ -1,13 +1,17 @@
 /*
- * ICPC Japanese Alumni Group, JAG Spring Contest 2013 E. Parentheses
- * BOJ 10637 - HLD, segment tree
- * Date: 2023.5.11
+ * ICPC Japanese Alumni Group, JAG Spring Contest 2013
+ * E. Minimum Spanning Tree
+ * AtCoder
+ *
+ * HLD, segment tree
+ * Date: 2026.11.7
  */
 
 #include<bits/stdc++.h>
+#include"library/segment_tree.hpp"
 #include"library/unionfind.hpp"
 using namespace std;
-using i64 = int64_t;
+using ll = long long;
 using ii = pair<int, int>;
 using iiii = tuple<int, int, int, int>;
 
@@ -41,27 +45,6 @@ void hld(int x, int ci, int cd, int cp, int& clk) {
     }
 }
 
-class seg_tree {
-    int N;
-    vector<int> ar;
-public:
-    seg_tree(int sz) {
-        for (N = 1; N < sz; N <<= 1);
-        ar.resize(N<<1, INT_MAX);
-    }
-    void set_min(int l, int r, int x) {
-        for (l |= N, r |= N; l <= r; l >>= 1, r >>= 1) {
-            if ( l&1) ar[l] = min(ar[l], x), ++l;
-            if (~r&1) ar[r] = min(ar[r], x), --r;
-        }
-    }
-    int query(int i) {
-        int ans = INT_MAX;
-        for (i |= N; i; i >>= 1) ans = min(ans, ar[i]);
-        return ans;
-    }
-};
-
 int main() {
     cin.tie(0)->sync_with_stdio(0);
 
@@ -72,7 +55,7 @@ int main() {
         i = m; cin >> x >> y >> w;
     }
 
-    i64 W = 0;
+    ll W = 0;
     union_find dsu(N+1);
     sort(edges.begin(), edges.end());
     for (const auto& [w, i, x, y] : edges) if (!dsu.same(x, y)) {
@@ -81,7 +64,7 @@ int main() {
         mst[x].emplace_back(y, i);
         mst[y].emplace_back(x, i);
     }
-    if (dsu.get_size(1) != N-1) {
+    if (dsu.get_size(1) != N) {
         while (M--) cout << "-1\n";
         return 0;
     }
@@ -90,22 +73,22 @@ int main() {
     edge_to_ord.fill(-1);
     int clk = 0; hld(1, 1, 0, 0, clk);
 
-    seg_tree segt(N+1);
+    dual_segment_tree<int, int, ranges::min, ranges::min, numeric_limits<int>::max> segt(N+1, INT_MAX);
     for (auto [w, i, x, y] : edges) if (edge_to_ord[i] == -1) {
         while (ch_id[x] != ch_id[y]) {
             if (ch_dep[x] > ch_dep[y]) swap(x, y);
-            segt.set_min(ord[ch_id[y]], ord[y], w);
+            segt.apply(ord[ch_id[y]], ord[y]+1, w);
             y = par[ch_id[y]];
         }
         if (ch_pos[x] > ch_pos[y]) swap(x, y);
-        if (ord[x] < ord[y]) segt.set_min(ord[x]+1, ord[y], w);
+        if (ord[x] < ord[y]) segt.apply(ord[x]+1, ord[y]+1, w);
     }
 
-    vector<i64> ans(M, W);
+    vector<ll> ans(M, W);
     for (const auto& [w, i, x, y] : edges) if (edge_to_ord[i] != -1) {
-        int r = segt.query(edge_to_ord[i]);
+        int r = segt.get(edge_to_ord[i]);
         ans[i] = (r != INT_MAX)? (ans[i] - w + r) : -1;
     }
-    for (i64 a : ans) cout << a << '\n';
+    for (ll a : ans) cout << a << '\n';
     return 0;
 }

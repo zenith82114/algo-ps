@@ -11,14 +11,14 @@
 using namespace std;
 using ll = long long;
 
-struct Point {
+struct point {
     int x, y;
-    Point() {};
-    Point(const Point& p) {
+    point() {};
+    point(const point& p) {
         x = p.x, y = p.y;
     }
 };
-vector<Point> tmp, A, B;
+vector<point> tmp, A, B;
 
 ll dnc(int li, int ri, int lj, int rj) {
     if (li > ri || lj > rj)
@@ -56,7 +56,7 @@ int main() {
     tmp.resize(N);
     for (int n = 0; n < N; ++n)
         cin >> tmp[n].x >> tmp[n].y;
-    sort(tmp.begin(), tmp.end(), [](const Point& p, const Point& q) {
+    sort(tmp.begin(), tmp.end(), [](const point& p, const point& q) {
         return p.x != q.x ? p.x < q.x : p.y < q.y;
     });
     A.emplace_back(tmp.front());
@@ -68,7 +68,7 @@ int main() {
     tmp.resize(M);
     for (int m = 0; m < M; ++m)
         cin >> tmp[m].x >> tmp[m].y;
-    sort(tmp.begin(), tmp.end(), [](const Point& p, const Point& q) {
+    sort(tmp.begin(), tmp.end(), [](const point& p, const point& q) {
         return p.x != q.x ? p.x > q.x : p.y > q.y;
     });
     B.emplace_back(tmp.front());

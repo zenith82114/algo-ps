@@ -1,19 +1,18 @@
 /*
- * JOI Open Contest, JOI Open Contest 2016 B. Selling RNA Strands
- * BOJ 12898/16780
- * JUNGOL 5480
+ * JOI Open Contest, JOI Open Contest 2016
+ * B. Selling RNA Strands
+ * QOJ 5551
  *
- * trie, Euler tour, sweep line, segment tree
- * Date: 2026.3.30
+ * trie, Euler tour, sweep line, Fenwick tree
+ * Date: 2026.11.9
  */
 
 #include<bits/stdc++.h>
+#include"library/fenwick_tree.hpp"
 using namespace std;
-using i64 = int64_t;
 constexpr int
-    MAXM = 2e6 +4,
-    TRIE_SIZE = 2e6 +4,
-    SEGT_BASE = 1<<21;
+    MAXM = 1e5 +4,
+    TRIE_SIZE = 2e6 +4;
 
 struct trie {
     static constexpr array<int, 128> ctoi = []() {
@@ -63,23 +62,6 @@ struct trie {
     }
 } tp, tq;
 
-struct seg_tree {
-    int tr[2*SEGT_BASE];
-
-    void init() { memset(tr, 0, sizeof tr); }
-    void add(int i) {
-        for (i |= SEGT_BASE; i; i >>= 1) ++tr[i];
-    }
-    int query(int i, int j) {
-        int ans = 0;
-        for (i |= SEGT_BASE, j |= SEGT_BASE; i <= j; i >>= 1, j >>= 1) {
-            if ( i&1) ans += tr[i++];
-            if (~j&1) ans += tr[j--];
-        }
-        return ans;
-    }
-} segt;
-
 pair<int, int> yrange[MAXM];
 int ans[MAXM] {};
 
@@ -115,12 +97,12 @@ int main() {
     }
     sort(ev.begin(), ev.end());
 
-    segt.init();
+    fenwick_tree<int> fw(TRIE_SIZE);
     for (auto& [_, type, y_or_id] : ev) {
-        if (type == 0) segt.add(y_or_id);
+        if (type == 0) fw.add(y_or_id, 1);
         else {
             auto [y1, y2] = yrange[y_or_id];
-            ans[y_or_id] += type * segt.query(y1, y2);
+            ans[y_or_id] += type * fw.sum(y1, y2);
         }
     }
 

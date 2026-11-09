@@ -14,13 +14,13 @@ struct fenwick_tree {
         for (++i; i <= n; i += i&-i) a[i] += x;
     }
 
-    // 0 <= i < n
+    // a[0..i] inclusive, 0 <= i < n
     T sum(int i) {
         T s = 0;
         for (++i; i > 0; i -= i&-i) s += a[i];
         return s;
     }
 
-    // 0 <= i <= j < n
+    // a[i..j] inclusive, 0 <= i <= j < n
     T sum(int i, int j) { return sum(j) - sum(i-1); }
 };

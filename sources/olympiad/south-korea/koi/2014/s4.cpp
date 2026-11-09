@@ -3,10 +3,11 @@
  * QOJ 23202
  *
  * minimum spanning tree, HLD, segment tree
- * Date: 2026.11.1
+ * Date: 2026.11.9
  */
 
 #include<bits/stdc++.h>
+#include"library/segment_tree.hpp"
 #include"library/unionfind.hpp"
 using namespace std;
 using ll = long long;
@@ -15,8 +16,8 @@ const int MAXN = 1e5 + 4, MAXM = 3e5 + 4;
 
 struct edge {
     int w, id, x, y;
-    bool operator<(const edge& other) const {
-        return tie(w, id, x, y) < tie(other.w, other.id, other.x, other.y);
+    bool operator<(const edge& o) const {
+        return tie(w, id, x, y) < tie(o.w, o.id, o.x, o.y);
     };
 };
 
@@ -53,27 +54,6 @@ void hld(int x, int ci, int cd, int cp) {
     }
 }
 
-class seg_tree {
-    int N;
-    vector<int> ar;
-public:
-    seg_tree(int sz) {
-        for (N = 1; N < sz; N *= 2);
-        ar.resize(2*N, INT32_MAX);
-    }
-    void set_min(int l, int r, int x) {
-        for (l |= N, r |= N; l <= r; l >>= 1, r >>= 1) {
-            if ( l&1) ar[l] = min(ar[l], x), ++l;
-            if (~r&1) ar[r] = min(ar[r], x), --r;
-        }
-    }
-    int query(int i) {
-        int ans = INT32_MAX;
-        for (i |= N; i; i >>= 1) ans = min(ans, ar[i]);
-        return ans;
-    }
-};
-
 int main() {
     cin.tie(0)->sync_with_stdio(0);
 
@@ -98,20 +78,20 @@ int main() {
     edge_to_ord.fill(-1);
     hld(1, 1, 0, 0);
 
-    seg_tree segt(n + 1);
+    dual_segment_tree<int, int, ranges::min, ranges::min, numeric_limits<int>::max> segt(n+1, INT_MAX);
     for (auto [w, id, x, y] : edges) if (edge_to_ord[id] == -1) {
         while (ch_id[x] != ch_id[y]) {
             if (ch_dep[x] > ch_dep[y]) swap(x, y);
-            segt.set_min(ord[ch_id[y]], ord[y], w);
+            segt.apply(ord[ch_id[y]], ord[y]+1, w);
             y = par[ch_id[y]];
         }
         if (ch_pos[x] > ch_pos[y]) swap(x, y);
-        if (ord[x] < ord[y]) segt.set_min(ord[x] + 1, ord[y], w);
+        if (ord[x] < ord[y]) segt.apply(ord[x]+1, ord[y]+1, w);
     }
 
     vector<ll> ans(m, W);
     for (const auto& [w, id, x, y] : edges) if (edge_to_ord[id] != -1) {
-        int r = segt.query(edge_to_ord[id]);
+        int r = segt.get(edge_to_ord[id]);
         ans[id] = (r != INT32_MAX) ? (W - w + r) : -1;
     }
     for (ll a : ans) cout << a << '\n';

@@ -3,41 +3,18 @@
  * QOJ 18804
  *
  * HLD, segment tree
- * Date: 2026.7.2
+ * Date: 2026.11.8
  */
 
 #include<bits/stdc++.h>
+#include"library/segment_tree.hpp"
 using namespace std;
-using i64 = int64_t;
 using ii = pair<int, int>;
 const int MAXN = 1e5 +4;
 
 struct edge { int x, y, w; } edges[MAXN];
 vector<int> gph[MAXN];
 array<int, MAXN> par, sz, ch_id, ch_dep, ch_pos, st_idx;
-
-class seg_tree {
-    int N;
-    vector<int> ar;
-
-public:
-    seg_tree(int n) {
-        N = 1; while (N < n) N *= 2;
-        ar.assign(2*N, 0);
-    }
-    void update(int i, int w) {
-        ar[i |= N] = w;
-        for (; i > 1; i >>= 1) ar[i>>1] = max(ar[i], ar[i^1]);
-    }
-    int query(int i, int j) {
-        int ret = 0;
-        for (i |= N, j |= N; i <= j; i >>= 1, j >>= 1) {
-            if ( i&1) ret = max(ret, ar[i++]);
-            if (~j&1) ret = max(ret, ar[j--]);
-        }
-        return ret;
-    }
-};
 
 int dfs(int px, int x) {
     par[x] = px;
@@ -76,7 +53,7 @@ int main() {
     dfs(0, 1);
     hld(1, 1, 0, 0);
 
-    seg_tree segt(n);
+    segment_tree<int, ranges::max, integral_constant<int, 0>{}> segt(n);
 
     for (int i = 1; i < n; ++i) {
         auto& [x, y, w] = edges[i];
@@ -85,7 +62,7 @@ int main() {
             if (ch_dep[x] > ch_dep[y]) swap(x, y);
         }
         else if (ch_pos[x] > ch_pos[y]) swap(x, y);
-        segt.update(st_idx[y], w);
+        segt.set(st_idx[y], w);
     }
 
     int m; cin >> m;
@@ -94,7 +71,7 @@ int main() {
 
         if (q&1) {
             int i, w; cin >> i >> w;
-            segt.update(st_idx[edges[i].y], w);
+            segt.set(st_idx[edges[i].y], w);
         }
         else {
             int x, y; cin >> x >> y;
@@ -102,11 +79,11 @@ int main() {
 
             while (ch_id[x] != ch_id[y]) {
                 if (ch_dep[x] > ch_dep[y]) swap(x, y);
-                ans = max(ans, segt.query(st_idx[ch_id[y]], st_idx[y]));
+                ans = max(ans, segt.prod(st_idx[ch_id[y]], st_idx[y]+1));
                 y = par[ch_id[y]];
             }
             if (ch_pos[x] > ch_pos[y]) swap(x, y);
-            ans = max(ans, segt.query(st_idx[x]+1, st_idx[y]));
+            ans = max(ans, segt.prod(st_idx[x]+1, st_idx[y]+1));
             cout << ans << '\n';
         }
     }

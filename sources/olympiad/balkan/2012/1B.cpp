@@ -1,36 +1,16 @@
 /*
- * Balkan Olympiad in Informatics, BOI 2012 Day 1 B. Shortest Paths
- * BOJ 5250
+ * Balkan Olympiad in Informatics, BOI 2012 Day 1
+ * B. Shortest Paths
  * JUNGOL 8304
  *
  * Dijkstra's, segment tree
- * Date: 2023.8.18
+ * Date: 2026.11.8
  */
 
 #include<bits/stdc++.h>
+#include"library/segment_tree.hpp"
 using namespace std;
 constexpr int inf = INT32_MAX;
-
-class seg_tree {
-    vector<int> ar;
-    int n;
-public:
-    seg_tree(int sz) {
-        n = 1; while (n < sz) n <<= 1;
-        ar.resize(2*n, inf);
-    }
-    void set_min(int i, int j, int x) {
-        for (i |= n, j |= n; i <= j; i >>= 1, j >>= 1) {
-            if ( i&1) ar[i] = min(ar[i], x), ++i;
-            if (~j&1) ar[j] = min(ar[j], x), --j;
-        }
-    }
-    int query(int i) {
-        int ans = inf;
-        for (i |= n; i; i >>= 1) ans = min(ans, ar[i]);
-        return ans;
-    }
-};
 
 vector<pair<int, int> > gph[2048];
 int path_idx[2048];
@@ -82,19 +62,19 @@ int main() {
         }
     }
 
-    seg_tree segt(k);
+    dual_segment_tree<int, int, ranges::min, ranges::min, integral_constant<int, inf>{}> segt(k, inf);
+
     for (int x = 1; x <= n; ++x) for (const auto& [y, w] : gph[x]) {
         int i = path_idx[x], j = path_idx[y];
         if (i != -1 && j != -1 && (i - j == 1 || i - j == -1)) continue;
         if (dist_a[x] == inf || dist_b[y] == inf) continue;
 
         i = path_idx[loa_a[x]], j = path_idx[loa_b[y]];
-        if (i >= j) continue;
-        segt.set_min(i, j-1, dist_a[x] + w + dist_b[y]);
+        segt.apply(i, j, dist_a[x] + w + dist_b[y]);
     }
 
     for (int i = 0; i < k-1; ++i) {
-        int ans = segt.query(i);
+        int ans = segt.get(i);
         cout << (ans == inf? -1 : ans) << '\n';
     }
     return 0;

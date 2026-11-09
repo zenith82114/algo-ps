@@ -1,46 +1,21 @@
 #include<bits/stdc++.h>
+#include"library/segment_tree.hpp"
 using namespace std;
 using ll = long long;
 using ii = pair<int, int>;
 
-struct segment_tree {
-    int N;
-    vector<int> cnt, len, val;
-
-    void _update(int p) {
-        if (cnt[p]) val[p] = len[p];
-        else val[p] = (p < N) ? (val[p<<1] + val[p<<1|1]) : 0;
-    }
-
-    void _apply(int p, int x) {
-        cnt[p] += x;
-        _update(p);
-    }
-
-    segment_tree(const vector<int>& ys) {
-        int sz = ys.size();
-        N = 1; while (N < sz) N *= 2;
-        cnt.assign(2*N, 0);
-        val.assign(2*N, 0);
-        len.assign(2*N, 0);
-        for (int i = 0; i < sz-1; ++i) len[N + i] = ys[i+1] - ys[i];
-        for (int i = N-1; i > 0; --i) len[i] = len[i<<1] + len[i<<1|1];
-    }
-
-    void add(int l, int r, int x) {
-        l |= N; r |= N;
-        for (int i = l, j = r; i <= j; i >>= 1, j >>= 1) {
-            if ( i&1) _apply(i++, x);
-            if (~j&1) _apply(j--, x);
-        }
-        for (int i = 1; (l>>i) > 0; ++i) {
-            _update(l>>i);
-            _update(r>>i);
-        }
-    }
-
-    int query() { return val[1]; }
-};
+// `mn`: minimum count in range
+// `len`: the total length of leaves whose counts are `mn`
+struct S { int mn, len; };
+S op(S a, S b) {
+    if (a.mn != b.mn) return a.mn < b.mn ? a : b;
+    return {a.mn, a.len + b.len};
+}
+S e() { return {INT_MAX, 0}; }
+using F = int;
+S Map(F f, S x) { return x.len ? S{x.mn + f, x.len} : x; }
+F Compose(F f, F g) { return f + g; }
+F Id() { return 0; }
 
 struct rectangle_union_area {
     struct edge {
@@ -63,10 +38,19 @@ struct rectangle_union_area {
             ys.push_back(e.yl);
             ys.push_back(e.yh);
         }
-        sort(begin(edges), end(edges));
-        sort(begin(ys), end(ys));
-        ys.erase(unique(begin(ys), end(ys)), end(ys));
-        segment_tree segt(ys);
+        sort(edges.begin(), edges.end());
+        sort(ys.begin(), ys.end());
+        ys.erase(unique(ys.begin(), ys.end()), ys.end());
+
+        vector<S> a;
+        for (size_t i = 0; i+1 < ys.size(); ++i) a.push_back({0, ys[i+1] - ys[i]});
+        lazy_segment_tree<S, op, e, F, Map, Compose, Id> segt(a);
+        const int total = ys.empty() ? 0 : ys.back() - ys.front();
+
+        auto covered = [&] {
+            S s = segt.all_prod();
+            return total - (s.mn == 0 ? s.len : 0);
+        };
 
         auto enc = [&](int y) {
             return distance(ys.begin(), lower_bound(ys.begin(), ys.end(), y));
@@ -75,9 +59,9 @@ struct rectangle_union_area {
         int x_pre = -1e9;
         ll ans = 0;
         for (auto& e : edges) {
-            ans += (ll)segt.query() * (e.x - x_pre);
+            ans += (ll)covered() * (e.x - x_pre);
             x_pre = e.x;
-            segt.add(enc(e.yl), enc(e.yh)-1, e.is_left ? +1 : -1);
+            segt.apply(enc(e.yl), enc(e.yh), e.is_left ? +1 : -1);
         }
         return ans;
     }

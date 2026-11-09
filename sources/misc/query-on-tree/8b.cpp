@@ -3,12 +3,12 @@
  * QOJ 18811
  *
  * LCA (sparse table), parallel binary search, Euler tour, segment tree
- * Date: 2026.3.13
+ * Date: 2026.11.8
  */
 
 #include<bits/stdc++.h>
+#include"library/segment_tree.hpp"
 using namespace std;
-using i64 = int64_t;
 using ii = pair<int, int>;
 constexpr int
     MAXN = 1e5 +4,
@@ -25,30 +25,6 @@ ii et[MAXN];
 int dep[MAXN] {};
 
 vector<int> bucket[MAXN];
-
-struct seg_tree {
-    vector<int> ar;
-    int n;
-
-    void init(int sz) {
-        n = 1; while (n < sz) n *= 2;
-        ar.resize(2*n);
-    }
-    void reset() {
-        fill(ar.begin(), ar.end(), 0);
-    }
-    void add(int i, int j) {
-        for (i |= n, j |= n; i <= j; i >>= 1, j >>= 1) {
-            if ( i&1) ++ar[i++];
-            if (~j&1) ++ar[j--];
-        }
-    }
-    int query(int i) {
-        int ans = 0;
-        for (i |= n; i; i >>= 1) ans += ar[i];
-        return ans;
-    }
-} segt;
 
 void dfs(int px, int x) {
     static int clk = 0;
@@ -104,8 +80,6 @@ int main() {
     sort(tag_asc.begin()+1, tag_asc.end(),
         [] (int x, int y) { return tag[x] < tag[y]; });
 
-    segt.init(n);
-
     for (int phase = 1; phase < n; phase *= 2) {
         for (int j = 1; j <= n; ++j) bucket[j].clear();
 
@@ -119,18 +93,18 @@ int main() {
         }
         if (early_exit) break;
 
-        segt.reset();
+        dual_segment_tree<int, int, plus{}, plus{}, integral_constant<int, 0>{}> segt(n, 0);
 
         for (int j = 1; j <= n; ++j) {
             int x = tag_asc[j];
-            segt.add(et[x].first, et[x].second);
+            segt.apply(et[x].first, et[x].second+1, 1);
 
             for (int i : bucket[j]) {
                 auto q = que[i];
-                int cnt = segt.query(et[q.x].first)
-                        + segt.query(et[q.y].first)
-                        - segt.query(et[q.w].first)
-                        - (q.w != 1 ? segt.query(et[spt[0][q.w]].first) : 0);
+                int cnt = segt.get(et[q.x].first)
+                        + segt.get(et[q.y].first)
+                        - segt.get(et[q.w].first)
+                        - (q.w != 1 ? segt.get(et[spt[0][q.w]].first) : 0);
                 (cnt < q.k ? ans[i].first : ans[i].second) = j;
             }
         }

@@ -3,12 +3,12 @@
  * QOJ 18809
  *
  * HLD, BBST, centroid DnC
- * Date: 2024.5.11
+ * Date: 2026.11.8
  */
 
 #include<bits/stdc++.h>
+#include"library/segment_tree.hpp"
 using namespace std;
-using i64 = int64_t;
 using ii = pair<int, int>;
 const int MAXN = 1e5 +4;
 
@@ -16,28 +16,6 @@ array<vector<int>, MAXN> gph;
 array<int, MAXN> par, sz, ch_no, vis, ivis;
 bitset<MAXN> color; // 0,1 = B,W
 set<int> color_set[MAXN][2];
-
-class seg_tree {
-    int N;
-    vector<int> ar;
-
-public:
-    void init(int sz) {
-        for (N = 1; N < sz; N *= 2);
-        ar.resize(2*N, 0);
-    }
-    void add(int x, int y, int d) {
-        for (int i = N|vis[x], j = N|vis[y]; i <= j; i >>= 1, j >>= 1) {
-            if ( i&1) ar[i++] += d;
-            if (~j&1) ar[j--] += d;
-        }
-    }
-    int query(int x) {
-        int ans = 0;
-        for (int i = N|vis[x]; i; i >>= 1) ans += ar[i];
-        return ans;
-    }
-} segt[2];
 
 int dfs(int px, int x) {
     par[x] = px;
@@ -89,13 +67,16 @@ int main() {
     dfs(0, 1);
     hld(1, 1);
 
-    segt[0].init(n);
-    segt[1].init(n);
+    using tree = dual_segment_tree<int, int, plus{}, plus{}, integral_constant<int, 0>{}>;
+    vector<int> init0(n), init1(n, 1);
     for (int x = 1; x <= n; ++x) {
         color_set[ch_no[x]][0].emplace(vis[x]);
-        segt[0].add(x, x, sz[x]);
-        segt[1].add(x, x, 1);
+        init0[vis[x]] = sz[x];
     }
+    array<tree, 2> segt{ tree(init0), tree(init1) };
+
+    auto add = [&](int k, int x, int y, int d) { segt[k].apply(vis[x], vis[y]+1, d); };
+    auto query = [&](int k, int x) { return segt[k].get(vis[x]); };
 
     int m; cin >> m;
     while (m--) {
@@ -107,14 +88,14 @@ int main() {
                 int y = par[top(x)]; if (!y) y = 1;
                 int z = par[x];
 
-                int delta = -segt[k^1].query(x);
+                int delta = -query(k^1, x);
                 for (; ch_no[z] != ch_no[y]; z = par[ch_no[z]]) {
-                    segt[k^1].add(ch_no[z], z, delta);
+                    add(k^1, ch_no[z], z, delta);
                 }
-                segt[k^1].add(y, z, delta);
+                add(k^1, y, z, delta);
 
-                delta = segt[k].query(x);
-                segt[k].add(par[x], par[x], delta);
+                delta = query(k, x);
+                add(k, par[x], par[x], delta);
             }
 
             color.flip(x);
@@ -125,17 +106,17 @@ int main() {
                 int y = par[top(x)]; if (!y) y = 1;
                 int z = par[x];
 
-                int delta = segt[k].query(x);
+                int delta = query(k, x);
                 for (; ch_no[z] != ch_no[y]; z = par[ch_no[z]]) {
-                    segt[k].add(ch_no[z], z, delta);
+                    add(k, ch_no[z], z, delta);
                 }
-                segt[k].add(y, z, delta);
+                add(k, y, z, delta);
 
-                delta = -segt[k^1].query(x);
-                segt[k^1].add(par[x], par[x], delta);
+                delta = -query(k^1, x);
+                add(k^1, par[x], par[x], delta);
             }
         } else {
-            cout << segt[color[x]].query(top(x)) << '\n';
+            cout << query(color[x], top(x)) << '\n';
         }
     }
 

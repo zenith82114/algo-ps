@@ -1,61 +1,30 @@
 /*
  * 한국정보올림피아드, KOI 2016, 고등부 3. 트리
- * BOJ 13309
- * JUNGOL 3000
+ * QOJ 23238
  *
  * Euler tour, LCA, segment tree
- * Date: 2025.7.18
+ * Date: 2026.11.9
  */
 
 #include<bits/stdc++.h>
+#include"library/segment_tree.hpp"
+#include"library/static_rmq.hpp"
 using namespace std;
-using i64 = int64_t;
-constexpr int MAXN = 2e5 + 4, MAXLOGN = 18;
+using ii = pair<int, int>;
+constexpr int MAXN = 2e5+4;
 
-class seg_tree {
-    vector<int> tr;
-    int n;
-public:
-    seg_tree(int sz) {
-        n = 1; while (n < sz) n *= 2;
-        tr.resize(2*n);
-    }
-    void upd(int i, int x) {
-        tr[i |= n] = x;
-        for (; i > 1; i /= 2) tr[i/2] = tr[i] + tr[i^1];
-    }
-    int qry(int j) {
-        int i = n; j |= n;
-        int ans = 0;
-        for (; i <= j; i /= 2, j /= 2) {
-            if ( i&1) ans += tr[i++];
-            if (~j&1) ans += tr[j--];
-        }
-        return ans;
-    }
-};
+vector<int> chd[MAXN];
+array<int, MAXN> t_in, t_out;
+vector<ii> et;
 
-vector<int> g[MAXN];
-int rmq[MAXLOGN + 1][2 * MAXN];
-array<int, MAXN> dep, ts, te;
-
-void dfs(int x, int& clk) {
-    ts[x] = clk;
-    rmq[0][clk++] = x;
-    for (int y : g[x]) {
-        dep[y] = dep[x] + 1;
-        dfs(y, clk);
-        rmq[0][clk++] = x;
+void dfs(int x, int dep) {
+    t_in[x] = et.size();
+    et.emplace_back(dep, x);
+    for (int y : chd[x]) {
+        dfs(y, dep + 1);
+        et.emplace_back(dep, x);
     }
-    te[x] = clk;
-}
-
-int lca(int x, int y) {
-    int l = ts[x], r = ts[y]; if (l > r) swap(l, r);
-    int t = r - l + 1;
-    int i = MAXLOGN; while (~t & (1<<i)) --i;
-    int x1 = rmq[i][l], x2 = rmq[i][r - (1<<i) + 1];
-    return dep[x1] < dep[x2]? x1 : x2;
+    t_out[x] = et.size();
 }
 
 int main() {
@@ -64,27 +33,29 @@ int main() {
     int n, q; cin >> n >> q;
     for (int x = 2; x <= n; ++x) {
         int px; cin >> px;
-        g[px].emplace_back(x);
-    }
-    dep[1] = 0;
-    int clk = 0; dfs(1, clk);
-
-    for (int i = 1; i <= MAXLOGN; ++i)
-    for (int j = 0; j + (1<<i>>1) < 2*n; ++j) {
-        int x1 = rmq[i - 1][j], x2 = rmq[i - 1][j + (1<<i>>1)];
-        rmq[i][j] = dep[x1] < dep[x2]? x1 : x2;
+        chd[px].push_back(x);
     }
 
-    seg_tree segt(2*n);
+    dfs(1, 0);
+    static_rmq<ii> rmq(et);
+
+    segment_tree<int, plus{}, integral_constant<int, 0>{}> segt(2*n);
+
+    auto lca = [&](int x, int y) {
+        int l = t_in[x], r = t_in[y];
+        if (l > r) swap(l, r);
+        return rmq.get_min(l, r).second;
+    };
 
     while (q--) {
         int x, y, op; cin >> x >> y >> op;
-        int r = segt.qry(ts[x]) + segt.qry(ts[y]) - 2*segt.qry(ts[lca(x, y)]);
-        cout << (r? "NO" : "YES") << '\n';
+        int r = segt.prod(0, t_in[x] + 1) + segt.prod(0, t_in[y] + 1)
+                - 2*segt.prod(0, t_in[lca(x, y)] + 1);
+        cout << (r == 0 ? "YES\n" : "NO\n");
         if (op) {
-            int z = r? y : x;
-            segt.upd(ts[z], +1);
-            segt.upd(te[z], -1);
+            int z = r == 0 ? x : y;
+            segt.set(t_in[z], +1);
+            segt.set(t_out[z], -1);
         }
     }
 

@@ -1,99 +1,45 @@
 /*
- * ICPC, Regionals, Europe,
- * Benelux Algorithm Programming Contest, BAPC 2005 E. North-Western Winds
- * BOJ 5419 - sweep line, segment tree
- * Date: 2021.12.23
+ * ICPC, Regionals, Europe, Benelux Algorithm Programming Contest, BAPC 2005
+ * E. North-Western Winds
+ * QOJ 19199
+ *
+ * sweep line, segment tree
+ * Date: 2026.11.8
  */
 
-#include<iostream>
-#include<algorithm>
-#include<vector>
+#include<bits/stdc++.h>
+#include"library/segment_tree.hpp"
 using namespace std;
+using ll = long long;
+using ii = pair<int, int>;
 
-class seg_tree {
-    int N;
-    vector<int> A;
-    int lc(int n) { return n << 1; }
-    int rc(int n) { return n << 1 | 1; }
-    int remove_util(int k, int n, int l, int r) {
-        A[n]--;
-        if (l != r) {
-            int m = (l + r) / 2;
-            return k > m
-                ? remove_util(k, rc(n), m + 1, r)
-                : remove_util(k, lc(n), l, m) + A[rc(n)];
-        }
-        else return A[n];
-    }
-public:
-    seg_tree(int _N) {
-        N = _N;
-        int sz = 1;
-        while (sz < N) sz <<= 1;
-        A.resize(sz<<1, 0);
-    }
-    void insert(int k) {
-        int n = 1, l = 0, r = N - 1;
-        A[1]++;
-        while (l < r) {
-            int m = (l + r) / 2;
-            if (k > m) {
-                l = m + 1;
-                n = rc(n);
-            }
-            else {
-                r = m;
-                n = lc(n);
-            }
-            A[n]++;
-        }
-    }
-    int remove(int k) {
-        return remove_util(k, 1, 0, N - 1);
-    }
-};
+int main() {
+    cin.tie(0)->sync_with_stdio(0);
+    struct point { int x, y; };
 
-struct Point { int x, y; };
-vector<Point> points;
-
-// coordinate compression
-vector<int> y_idx;
-int y_to_idx(int y) {
-    auto p = lower_bound(y_idx.begin(), y_idx.end(), y);
-    return distance(y_idx.begin(), p);
-}
-
-int main()
-{
-    ios_base::sync_with_stdio(false);
-    cin.tie(nullptr); cout.tie(nullptr);
-
-    int TC; cin >> TC;
-    for (int tc = 0; tc < TC; tc++) {
-        int64_t cnt = 0ll;
-        int N; cin >> N;
-        points.resize(N);
-        y_idx.resize(N);
-        for (int i = 0; i < N; i++) {
-            auto& p = points[i];
-            cin >> p.x >> p.y;
-            y_idx[i] = p.y;
+    int tc; cin >> tc;
+    while (tc--) {
+        int n; cin >> n;
+        vector<point> p(n);
+        for (auto& [x, y] : p) cin >> x >> y;
+        sort(p.begin(), p.end(), [](point a, point b) {
+            return a.x != b.x ? a.x < b.x : a.y > b.y;
+        });
+        {
+            vector<int> sy;
+            for (auto [x, y] : p) sy.push_back(y);
+            sort(sy.begin(), sy.end());
+            for (auto& [_, y] : p) y = lower_bound(sy.begin(), sy.end(), y) - sy.begin();
         }
 
-        sort(points.begin(), points.end(),
-            [](const Point& p1, const Point& p2){
-                return p1.x != p2.x ? p1.x > p2.x : p1.y < p2.y;
-            }
-        );
-        sort(y_idx.begin(), y_idx.end());
+        segment_tree<int, plus{}, integral_constant<int, 0>{}> segt(n);
 
-        seg_tree segt(N);
-        for (const auto& [x, y] : points)
-            segt.insert(y_to_idx(y));
-        for (const auto& [x, y] : points)
-            cnt += segt.remove(y_to_idx(y));
-
-        cout << cnt << '\n';
+        ll ans = 0;
+        for (auto [x, y] : p) {
+            ans += segt.prod(y, n);
+            segt.set(y, segt.get(y) + 1);
+        }
+        cout << ans << '\n';
     }
 
     return 0;

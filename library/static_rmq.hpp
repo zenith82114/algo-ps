@@ -18,6 +18,7 @@ struct static_rmq {
         }
     }
 
+    // `min(a[l], ..., a[r])` inclusive.
     T get_min(int l, int r) {
         int d = r - l + 1;
         int i = lgn; while (~d>>i & 1) --i;

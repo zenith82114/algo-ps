@@ -1,120 +1,91 @@
 /*
- * Central Europe Olympiad in Informatics, CEOI 2019, Day 1 B. Dynamic Diameter
- * BOJ 17642 - Euler tour technique, lazy segment tree
- * Date: 2024.2.14
+ * Central Europe Olympiad in Informatics, CEOI 2019, Day 1
+ * B. Dynamic Diameter
+ * QOJ 943
+ *
+ * Euler tour, lazy segment tree
+ * Date: 2026.11.10
  */
 
 #include<bits/stdc++.h>
+#include"library/segment_tree.hpp"
 using namespace std;
-using i64 = int64_t;
+using ll = long long;
+constexpr int MAXN = 1e5+4;
 
-class lazy_seg_tree {
-    struct node {
-        i64 v0, v1, v2, v3, v4;
-        bool valid;
-        node(): v0{0}, v1{0}, v2{0}, v3{0}, v4{0}, valid{false} {}
-    };
-    int n, lgn;
-    vector<node> ar;
-    vector<i64> lz;
-
-    void apply(int i, i64 x) {
-        ar[i].v0 += x;
-        ar[i].v1 -= 2*x;
-        ar[i].v2 -= x;
-        ar[i].v3 -= x;
-        if (i < n) lz[i] += x;
-    }
-    void push(int i) {
-        apply(i<<1,   lz[i]);
-        apply(i<<1|1, lz[i]);
-        lz[i] = 0;
-    }
-    node merge(const node& a, const node& b) {
-        if (!b.valid) return a;
-        node c;
-        c.v0 = max(a.v0, b.v0);
-        c.v1 = max(a.v1, b.v1);
-        c.v2 = max({a.v2, b.v2, a.v0 + b.v1});
-        c.v3 = max({a.v3, b.v3, a.v1 + b.v0});
-        c.v4 = max({a.v4, b.v4, a.v0 + b.v3, a.v2 + b.v0});
-        c.valid = true;
-        return c;
-    }
-    void pull(int i) { ar[i] = merge(ar[i<<1], ar[i<<1|1]); }
-public:
-    void resize(int sz) {
-        n = 1; lgn = 0; while (n < sz) { n <<= 1; ++lgn; }
-        ar.resize(n<<1);
-        lz.resize(n);
-    }
-    void init_set(int i, i64 x) {
-        ar[i|n].valid = true;
-        apply(i|n, x);
-    }
-    void init_build() { for (int i = n-1; i; --i) pull(i); }
-    void add(int i, int j, i64 x) {
-        i |= n, j |= n;
-        for (int k = lgn; k; --k) {
-            if (    i>>k<<k !=   i) push(i>>k);
-            if ((j+1)>>k<<k != j+1) push(j>>k);
-        }
-        for (int l = i, r = j; l <= r; l >>= 1, r >>= 1) {
-            if ( l&1) apply(l++, x);
-            if (~r&1) apply(r--, x);
-        }
-        for (int k = 1; k <= lgn; ++k) {
-            if     (i>>k<<k !=   i) pull(i>>k);
-            if ((j+1)>>k<<k != j+1) pull(j>>k);
-        }
-    }
-    i64 query() { return ar[1].v4; }
-} segt;
-
-struct edg_ { int x, y; i64 w; } edg[100005];
-vector<pair<int, i64> > adj[100005];
-array<int, 100005> par, st, fi;
-
-void dfs(int px, int x, i64 d, int& clk) {
-    par[x] = px;
-    st[x] = clk++;
-    segt.init_set(st[x], d);
-    for (const auto& [y, w] : adj[x]) if (y != px) {
-        dfs(x, y, d + w, clk);
-        segt.init_set(clk++, d);
-    }
-    fi[x] = clk-1;
+struct S {
+    bool valid;
+    ll v0, v1, v2, v3, v4;
+};
+S op(S l, S r) {
+    if (!l.valid) return r;
+    if (!r.valid) return l;
+    S x;
+    x.valid = true;
+    x.v0 = max(l.v0, r.v0);
+    x.v1 = max(l.v1, r.v1);
+    x.v2 = max({l.v2, r.v2, l.v0 + r.v1});
+    x.v3 = max({l.v3, r.v3, l.v1 + r.v0});
+    x.v4 = max({l.v4, r.v4, l.v0 + r.v3, l.v2 + r.v0});
+    return x;
 }
+S e() { return {false, 0, 0, 0, 0, 0}; }
+S Map(ll f, S x) {
+    x.v0 += f;
+    x.v1 -= 2*f;
+    x.v2 -= f;
+    x.v3 -= f;
+    return x;
+}
+
+struct edge { int x, y; ll w; } edg[MAXN];
+vector<pair<int, ll> > adj[MAXN];
+array<int, MAXN> par, st, fi;
 
 int main() {
     cin.tie(0)->sync_with_stdio(0);
 
-    int n, q; i64 mod_w; cin >> n >> q >> mod_w;
+    int n, q; ll mod_w; cin >> n >> q >> mod_w;
     for (int i = 0; i < n-1; ++i) {
         auto& [x, y, w] = edg[i]; cin >> x >> y >> w;
         adj[x].emplace_back(y, w);
         adj[y].emplace_back(x, w);
     }
 
-    segt.resize(2*n - 1);
-    int clk = 0; dfs(0, 1, 0, clk);
-    segt.init_build();
+    auto dfs = [&](auto self, int px, int x, ll d, vector<S>& et) -> void {
+        par[x] = px;
+        st[x] = et.size();
+        et.push_back({true, d, -2*d, -d, -d, 0});
+        for (const auto& [y, w] : adj[x]) if (y != px) {
+            self(self, x, y, d + w, et);
+            et.push_back({true, d, -2*d, -d, -d, 0});
+        }
+        fi[x] = et.size();
+    };
+
+    lazy_segment_tree<S, op, e, ll, Map, plus{}, integral_constant<ll, 0>{}>
+    segt([&]() {
+        vector<S> init;
+        dfs(dfs, 0, 1, 0, init);
+        return init;
+    }());
+
     for (int i = 0; i < n-1; ++i) {
         auto& [x, y, w] = edg[i];
         if (x == par[y]) swap(x, y);
     }
 
-    i64 id, nw, ans = 0;
+    ll id, nw, ans = 0;
     while (q--) {
         cin >> id >> nw;
         id = (id + ans) % (n-1);
         nw = (nw + ans) % mod_w;
 
         int x = edg[id].x;
-        i64 delta = nw - edg[id].w;
+        ll delta = nw - edg[id].w;
         edg[id].w = nw;
-        segt.add(st[x], fi[x], delta);
-        ans = segt.query();
+        segt.apply(st[x], fi[x], delta);
+        ans = segt.all_prod().v4;
         cout << ans << '\n';
     }
 
