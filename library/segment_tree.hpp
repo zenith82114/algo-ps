@@ -3,6 +3,7 @@
 #include<algorithm>
 #include<cassert>
 #include<functional>
+#include<type_traits>
 #include<vector>
 
 // `(S, op)` is a monoid, and `e()` returns the identity for `op`.

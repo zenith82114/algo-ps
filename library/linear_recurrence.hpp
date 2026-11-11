@@ -1,6 +1,7 @@
 #pragma once
+#include<cassert>
 #include<vector>
-#include"library/convolution.hpp"
+#include"convolution.hpp"
 
 // Returns `c[0]..c[L]` with minimum `L`
 // such that `c[0] = 1` and `\sum_{j=0}^L c[j]*a[i-j] = 0` for all `L <= i < a.size()`.

@@ -1,5 +1,6 @@
 #pragma once
 #include<algorithm>
+#include<utility>
 #include<vector>
 
 // MAX = false: minimum query, MAX = true: maximum query.

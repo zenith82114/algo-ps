@@ -1,6 +1,7 @@
 #pragma once
 #include<algorithm>
 #include<queue>
+#include<utility>
 #include<vector>
 
 struct gm_graph {

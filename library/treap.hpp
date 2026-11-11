@@ -1,5 +1,6 @@
 #pragma once
 #include<random>
+#include<utility>
 
 // CRTP base: derive as `struct node : treap_node_base<node> { ... };`
 // A derived node may hide update() to maintain extra fields; it must call treap_node_base::update().

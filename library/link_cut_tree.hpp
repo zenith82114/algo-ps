@@ -1,4 +1,5 @@
 #pragma once
+#include<utility>
 
 // CRTP base: derive as `struct node : link_cut_node_base<node> { ... };`
 // A derived node may hide `update()` to maintain extra fields; it must call `link_cut_node_base::update()`.
