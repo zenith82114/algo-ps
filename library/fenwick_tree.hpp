@@ -15,6 +15,7 @@ struct fenwick_tree {
     }
 
     // a[0..i] inclusive, 0 <= i < n
+    // i < 0 returns zero.
     T sum(int i) {
         T s = 0;
         for (++i; i > 0; i -= i&-i) s += a[i];

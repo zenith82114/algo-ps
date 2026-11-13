@@ -4,20 +4,20 @@ using namespace std;
 using ll = long long;
 
 struct node : link_cut_node_base<node> {
-    ll val, vir, sum;
+    ll val, sum, vir_sum;
 
-    node(int v = 0) : val(v), vir(0), sum(v) {}
+    node(ll v = 0) : val(v), sum(v), vir_sum(0) {}
 
     void update() {
         link_cut_node_base::update();
-        sum = val + vir;
+        sum = val + vir_sum;
         if (l) sum += l->sum;
         if (r) sum += r->sum;
     }
 
     void set_r(node *c) {
-        if (r) vir += r->sum;
-        if (c) vir -= c->sum;
+        if (r) vir_sum += r->sum;
+        if (c) vir_sum -= c->sum;
         link_cut_node_base::set_r(c);
     }
 };
@@ -40,7 +40,7 @@ struct link_cut_tree : link_cut_tree_base<node> {
         cut(&nodes[b]);
     }
 
-    void vertex_add(int a, int v) {
+    void vertex_add(int a, ll v) {
         access(&nodes[a]);
         nodes[a].val += v;
         nodes[a].update();
@@ -49,7 +49,7 @@ struct link_cut_tree : link_cut_tree_base<node> {
     ll subtree_sum(int a, int p) {
         make_root(&nodes[p]);
         access(&nodes[a]);
-        return nodes[a].val + nodes[a].vir;
+        return nodes[a].val + nodes[a].vir_sum;
     }
 };
 
