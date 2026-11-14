@@ -311,6 +311,11 @@ Polynomial Division: [hyperbolic](https://hyperbolic.tistory.com/4) / [cubelover
   - [ ] ICPC BAPC 2009 C. Escape from the Minefield
   - [ ] BOJ 제1 전시관 8. 천지창조
 
+## Cartesian Tree
+
+  - [x] KOI 2013 중등부 4. 수족관 2
+  - [x] KOI 2013 고등부 4. 수족관 3
+
 ## Minkovski Sum DP
 
 [arnold518](https://arnold518.tistory.com/72)
