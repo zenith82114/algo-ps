@@ -113,7 +113,7 @@ constexpr typename vec2<T>::P l2dist_squared(vec2<T> a, vec2<T> b) {
 }
 
 // Checks whether two closed line segments ab and cd intersect.
-// If `open == true`, touching at single point is not considered as intersecting.
+// If `open`, touching at single point (T-junction or shared endpoint) does not count.
 template <class T>
 bool intersects(vec2<T> a, vec2<T> b, vec2<T> c, vec2<T> d, bool open = false) {
     int abc = ccw(a, b, c), abd = ccw(a, b, d);
@@ -126,6 +126,109 @@ bool intersects(vec2<T> a, vec2<T> b, vec2<T> c, vec2<T> d, bool open = false) {
     }
     int ab = abc * abd, cd = cda * cdb;
     return open ? ab < 0 && cd < 0 : ab <= 0 && cd <= 0;
+}
+
+// Finds a pair of segments (ab, cd) in `s` for which `bad(a, b, c, d) == true`
+// and returns their indices, or `{-1, -1}` if none.
+// `bad` must be symmetric and return true for every pair
+// that properly crosses or overlaps collinearly with positive length.
+// It may allow touching as long as it is consistent for pairs that share an endpoint.
+// (e.g. always true for closed segments, always false for polygon edges).
+//
+// Degenerate (point) segments are allowed.
+//
+// O(n log n) Shamos-Hoey; exact for integral T.
+template <class T, class Pred>
+std::pair<int, int> intersects(const std::vector<std::pair<vec2<T>, vec2<T>>>& s, Pred bad) {
+    // The sweep advances in (x, y) lexicographic order;
+    // a vertical segment behaves like one with slope of +inf
+    // and a point like a zero-length vertical.
+    struct segment {
+        vec2<T> l, r;  // l <= r
+        int id;
+
+        vec2<T> dir() const { return l == r ? vec2<T>(0, 1) : r - l; }
+        // Which side of this segment's line `o` lies on, just after the later left endpoint.
+        int side(const segment& o) const {
+            vec2<T> d = dir();
+            int s = ccw(d, o.l - l);
+            return s ? s : ccw(d, o.l == o.r ? o.dir() : o.r - l);
+        }
+        // Order along the sweep line, measured against whichever segment started first.
+        // Ties (collinear) are broken by id.
+        bool operator<(const segment& o) const {
+            int s = o.l < l ? -o.side(*this) : side(o);
+            return s ? s > 0 : id < o.id;
+        }
+    };
+
+    int n = s.size();
+    std::vector<segment> seg(n);
+    for (int i = 0; i < n; ++i) {
+        auto& [l, r, id] = seg[i];
+        l = s[i].first, r = s[i].second;
+        if (r < l) std::swap(l, r);
+        id = i;
+    }
+
+    // At the same point, deletes first, then inserts, then point segment deletes.
+    // Deleting first prevents T-junctions from distorting the order.
+    enum { DEL = 0, INS = 1, DEL_POINT = 2 };
+    using ii = std::pair<int, int>;
+    std::vector<ii> evt;
+    for (int i = 0; i < n; ++i) {
+        evt.emplace_back(i, INS);
+        evt.emplace_back(i, seg[i].l == seg[i].r ? DEL_POINT : DEL);
+    }
+    std::sort(evt.begin(), evt.end(), [&](const ii& a, const ii& b) {
+        const auto& [ia, type_a] = a;
+        const auto& [ib, type_b] = b;
+        const vec2<T>& pa = (type_a == INS ? seg[ia].l : seg[ia].r);
+        const vec2<T>& pb = (type_b == INS ? seg[ib].l : seg[ib].r);
+        if (pa != pb) return pa < pb;
+        return type_a < type_b;
+    });
+
+    std::set<segment> bbst;
+    std::vector<typename std::set<segment>::iterator> iters(n);
+
+    auto check = [&](const segment& a, const segment& b) {
+        return bad(a.l, a.r, b.l, b.r);
+    };
+
+    int ended = -1;  // last non-point segment deleted
+    for (auto [i, type] : evt) {
+        if (type == INS) {
+            if (ended != -1 && seg[ended].r == seg[i].l && check(seg[ended], seg[i])) {
+                return {ended, i};
+            }
+            auto p = bbst.lower_bound(seg[i]);
+            if (p != bbst.end() && check(*p, seg[i])) {
+                return {p->id, i};
+            }
+            if (p != bbst.begin() && check(*std::prev(p), seg[i])) {
+                return {std::prev(p)->id, i};
+            }
+            iters[i] = bbst.insert(p, seg[i]);
+        }
+        else {
+            if (type == DEL) ended = i;
+            auto p = iters[i];
+            if (std::next(p) != bbst.end() && p != bbst.begin() && check(*std::next(p), *std::prev(p))) {
+                return {std::next(p)->id, std::prev(p)->id};
+            }
+            bbst.erase(p);
+        }
+    }
+    return {-1, -1};
+}
+
+// Finds a pair of intersecting closed segments in `s` and returns their indices, or `{-1, -1}` if none.
+template <class T>
+std::pair<int, int> intersects(const std::vector<std::pair<vec2<T>, vec2<T>>>& s) {
+    return intersects(s, [](vec2<T> a, vec2<T> b, vec2<T> c, vec2<T> d) {
+        return intersects(a, b, c, d);
+    });
 }
 
 // Sorts points by argument (-pi, pi], and then by l2 magnitude.
