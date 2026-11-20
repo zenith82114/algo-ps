@@ -132,7 +132,7 @@ Top Tree: [koosaga](https://github.com/infossm/infossm.github.io/blob/master/_po
 $O((V+E) \log V)$: [Baba](https://codeforces.com/blog/entry/22811)
 
   - [x] Petrozavodsk Programming Camp Winter 2018 Day 8: Saratov SU Contest L. Increasing Costs
-  - [ ] ICPC Asia Regional - Seoul 2020 F. Ink Mix
+  - [x] ICPC Asia Regional - Seoul 2020 F. Ink Mix
   - [ ] JOI Open Contest 2022 C. School Road
 
 ## Directed MST
