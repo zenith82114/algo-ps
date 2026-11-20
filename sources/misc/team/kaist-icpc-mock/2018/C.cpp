@@ -3,7 +3,7 @@
  * C. Electronic Circuit
  * QOJ 17864
  *
- * graph theory
+ * series-parallel graph
  * Date: 2026.7.31
  */
 

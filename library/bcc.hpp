@@ -1,31 +1,35 @@
 #pragma once
 #include<algorithm>
+#include<utility>
 #include<vector>
 
 struct bcc_graph {
     int n;
-    std::vector<std::vector<int>> adj;
-    std::vector<int> ord, low, stc;
-    std::vector<std::vector<int>> bcf;
+    std::vector<std::vector<std::pair<int, int>>> adj;
+    std::vector<int> ord, low, stc, ste;
+    std::vector<std::vector<int>> bcf, bce;
 
-    bcc_graph(int n)
-    : n(n), adj(n), ord(n, 0), low(n), bcf(n) {}
+    bcc_graph(int n) : n(n), adj(n), ord(n, 0), low(n) {}
 
-    void add_edge(int x, int y) {
-        adj[x].push_back(y);
-        adj[y].push_back(x);
+    // `id` must be unique and nonnegative.
+    // Self-loops will not be included in any `bce`.
+    void add_edge(int x, int y, int id) {
+        adj[x].emplace_back(y, id);
+        adj[y].emplace_back(x, id);
     }
 
-    void dfs(int px, int x, int& clk) {
+    void dfs(int pe, int x, int& clk) {
         ord[x] = low[x] = ++clk;
         stc.push_back(x);
 
-        for (int y : adj[x]) if (y != px) {
+        for (auto [y, id] : adj[x]) if (id != pe) {
             if (ord[y]) {
+                if (ord[y] < ord[x]) ste.push_back(id);
                 low[x] = std::min(low[x], ord[y]);
             }
             else {
-                dfs(x, y, clk);
+                ste.push_back(id);
+                dfs(id, y, clk);
                 low[x] = std::min(low[x], low[y]);
 
                 if (ord[x] <= low[y]) {
@@ -39,15 +43,24 @@ struct bcc_graph {
                         bcf[u].push_back(b);
                         if (u == y) break;
                     }
+
+                    auto& es = bce.emplace_back();
+                    while (true) {
+                        int e = ste.back(); ste.pop_back();
+                        es.push_back(e);
+                        if (e == id) break;
+                    }
                 }
             }
         }
     }
 
-    // Constructs the block-cut forest of the graph.
-    // Neighbors of each vertex >= `n` denote a BCC of size >= 2.
+    // Constructs the block-cut forest of the graph in `bcf` and `bce`.
+    // For each `b >= n`, `bcf[b]` and `bce[b-n]` are the vertices and edge IDs in a vertex-BCC of size >= 2.
     // If isolated vertices are to be their own BCC, treat them manually.
+    // Self-loops are not included in any `bce`.
     void build_bcf() {
+        bcf.assign(n, {}); bce.clear();
         int clk = 0;
         for (int x = 0; x < n; ++x) if (!ord[x]) {
             dfs(-1, x, clk);
