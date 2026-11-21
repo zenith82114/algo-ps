@@ -60,8 +60,8 @@ private:
 template <int MOD, int G = 3>
 struct ntt {
     using mint = modint<MOD>;
-    static constexpr int RANK = __builtin_ctz(MOD - 1);  // max transform size is 2^RANK
-    static_assert(mint(G).pow((MOD - 1) / 2) == MOD - 1, "G must be a primitive root of MOD");
+    static constexpr int RANK = __builtin_ctz(MOD - 1);     // max transform size is 2^RANK
+    static_assert(mint(G).pow((MOD - 1) / 2) == MOD - 1);   // G must be a primitive root of MOD
 
     static void transform(std::vector<mint>& f, bool inverse) {
         const int n = f.size();

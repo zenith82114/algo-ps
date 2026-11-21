@@ -5,7 +5,7 @@
 // Arithmetic modulo compile-time prime MOD.
 template <int MOD>
 struct modint {
-    static_assert(1 <= MOD && MOD < (1 << 30), "MOD must fit so that 2*MOD < 2^31");
+    static_assert(1 <= MOD && MOD < (1 << 30)); // 2*MOD < 2^31
     int val = 0;
 
     constexpr modint() = default;

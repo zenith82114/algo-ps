@@ -43,7 +43,7 @@ struct vec2 {
     constexpr vec2& operator-=(vec2 o) { x -= o.x; y -= o.y; return *this; }
     constexpr vec2& operator*=(T c) { x *= c; y *= c; return *this; }
     constexpr vec2& operator/=(T c) {
-        static_assert(is_fp, "vec2: requires FP");
+        static_assert(is_fp);   // requires FP
         assert(c != 0); x /= c; y /= c; return *this;
     }
 
@@ -76,12 +76,12 @@ struct vec2 {
 
     // Projection of *this onto the direction of o.
     constexpr vec2 project(vec2 o) const {
-        static_assert(is_fp, "vec2: requires FP");
+        static_assert(is_fp);   // requires FP
         return o * (dot(o) / o.l2norm_squared());
     }
     // Rotated CCW by theta radians.
     vec2 rotate(double theta) const {
-        static_assert(is_fp, "vec2: requires FP");
+        static_assert(is_fp);   // requires FP
         T c = std::cos(theta), s = std::sin(theta);
         return vec2(x * c - y * s, x * s + y * c);
     }
