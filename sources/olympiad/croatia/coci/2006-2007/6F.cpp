@@ -20,7 +20,7 @@ struct fenwick_tree_2D {
     void clear() { memset(ar, 0, sizeof ar); }
 
     void add(int x, int y, int v) {
-		for (int i = x; i < N; i += i&-i)
+        for (int i = x; i < N; i += i&-i)
         for (int j = y; j < N; j += j&-j) ar[i][j] += v;
     }
 
