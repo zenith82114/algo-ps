@@ -5,25 +5,25 @@
  * ICPC, Regionals, Europe, Central Europe Regional Contest,
  * CERC 1995 H. Sticks
  * JUNGOL 2170
+ * BOJ 2396
  *
  * backtracking, heuristics (NP-complete)
- * Date: 2026.5.24
+ * Date: 2026.11.21
  */
 
 #include <bits/stdc++.h>
 using namespace std;
-using i64 = int64_t;
-
-mt19937 rng(chrono::steady_clock::now().time_since_epoch().count());
 
 // How many backtracking nodes to explore per restart;
 // low enough that infeasible k values are abandoned quickly,
 // high enough that feasible k values are found reliably
 const int NODE_LIMIT = 1e4;
 
+const int PRINT_GROUPS = 1;
+
 int n, k;
-int a[50], ssum[50], gid[50];
-bitset<50> used;
+int a[100], ssum[100], gid[100];
+bitset<100> used;
 int nodes;
 
 bool go(int len, int start, int g) {
@@ -84,16 +84,20 @@ int main() {
 
         if (go(0, 0, 0)) {
             cout << k << '\n';
-            for (int g = 0; g < s/k; ++g) {
-                for (int i = 0; i < n; ++i) if (gid[i] == g) cout << a[i] << ' ';
-                cout << '\n';
+            if (PRINT_GROUPS) {
+                for (int g = 0; g < s/k; ++g) {
+                    for (int i = 0; i < n; ++i) if (gid[i] == g) cout << a[i] << ' ';
+                    cout << '\n';
+                }
             }
             return 0;
         }
     }
 
-    // k == s
+    // single group
     cout << s << '\n';
-    for (int i = 0; i < n; ++i) cout << a[i] << ' ';
+    if (PRINT_GROUPS) {
+        for (int i = 0; i < n; ++i) cout << a[i] << ' ';
+    }
     return 0;
 }
