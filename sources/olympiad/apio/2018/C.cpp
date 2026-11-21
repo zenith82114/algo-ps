@@ -35,7 +35,7 @@ int main() {
     bcc_graph gph(n+1);
     while (m--) {
         int x, y; cin >> x >> y;
-        gph.add_edge(x, y);
+        gph.add_edge(x, y, m);  // id unused
     }
     gph.build_bcf();
     const auto& bcf = gph.bcf;
