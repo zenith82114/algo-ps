@@ -36,4 +36,4 @@ Similar structure to [QOJ Contest Category](https://qoj.ac/category).
 Each solution has been verified on at least one of these online judges:
 - [QOJ](https://qoj.ac/)
 - [JUNGOL](https://jungol.co.kr/)
-- [Baekjoon Online Judge (BOJ)](https://www.acmicpc.net/) (read-only as of 2026 Apr 28)
+- [Baekjoon Online Judge (BOJ)](https://www.acmicpc.net/) (~~read-only as of 2026 Apr 28~~ re-opened 2026 Nov 20)
