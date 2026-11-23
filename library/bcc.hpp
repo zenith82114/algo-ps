@@ -56,8 +56,11 @@ struct bcc_graph {
     }
 
     // Constructs the block-cut forest of the graph in `bcf` and `bce`.
-    // For each `b >= n`, `bcf[b]` and `bce[b-n]` are the vertices and edge IDs in a vertex-BCC of size >= 2.
-    // If isolated vertices are to be their own BCC, treat them manually.
+    // `bcf` is bipartite between
+    // `x < n`: original vertices ("round" nodes), and
+    // `x >= n`: blocks ("square" nodes).
+    // To save space, `bce[x-n]` are the edge IDs in block `x`.
+    // If isolated vertices are to be their own blocks, treat them manually.
     // Self-loops are not included in any `bce`.
     void build_bcf() {
         bcf.assign(n, {}); bce.clear();
