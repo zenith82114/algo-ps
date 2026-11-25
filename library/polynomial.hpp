@@ -74,6 +74,33 @@ std::pair<std::vector<T>, std::vector<T>> poly_div(const std::vector<T>& f, cons
     return std::make_pair(q, r);
 }
 
+// Evaluates `f[w^0] .. f[w^(m-1)]`.
+template <class T>
+std::vector<T> chirp_z_transform(const std::vector<T>& f, T w, int m) {
+    const int n = f.size();
+    std::vector<T> wpow(n), a(n), b(n + m);
+
+    T wp(1);
+    b[0] = 1;
+    for (int i = 0; i+1 < n + m; ++i) {
+        b[i+1] = b[i] * wp;
+        if (i < n) wpow[i] = wp;
+        wp *= w;
+    }
+
+    a[n-1] = b[n-1].inv();
+    for (int i = n-2; i >= 0; --i) {
+        a[i] = a[i+1] * wpow[i];
+    }
+    for (int i = 0; i < n; ++i) a[i] *= f[i];
+    std::reverse(a.begin(), a.end());
+
+    auto c = convolve(a, b);
+    std::vector<T> g(m);
+    for (int i = 0; i < m; ++i) g[i] = c[n-1 + i] / b[i];
+    return g;
+}
+
 // Evaluates polynomials at fixed points x[0]..x[n-1].
 // Bostan-Lecerf-Schost transposed evaluation.
 // O(n log^2 n) construction, O((n+m) log (n+m) + n log^2 n) per query.

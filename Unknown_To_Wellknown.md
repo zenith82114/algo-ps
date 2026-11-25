@@ -338,7 +338,7 @@ Polynomial Division: [hyperbolic](https://hyperbolic.tistory.com/4) / [cubelover
 [jhnah917](https://github.com/justiceHui/SSU-SCCC-Study/blob/master/2022-winter-adv/slide/05.pdf)
 
   - [x] ICPC 2013 Southeast USA Regional Programming Contest Division 1 H. Triangles
-  - [x] Croatian Highschool Competitions in Informatics 2009 Final Exam #2 B. DVAPRAVCA
+  - [x] Croatian Highschool Competitions in Informatics 2009 Final Exam #2 A. DVAPRAVCA
   - [x] JOI Open Contest 2017 B. Bulldozer
   - [x] APIO 2010 C. Signaling
   - [x] ICPC Asia Regional - Seoul 2019 F. Quadrilaterals

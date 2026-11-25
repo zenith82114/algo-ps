@@ -24,21 +24,42 @@ inline size_t next_pow2(size_t n) {
 }
 }  // namespace convolution_detail
 
-// Modulo an NTT-friendly prime MOD with primitive root G, e.g. convolve(a, b) or convolve<11>(a, b).
-template <int G = 3, int MOD>
+inline std::vector<long long> convolve_mod(const std::vector<long long>& f, const std::vector<long long>& g, long long mod);
+
+// Modulo a compile-time prime `MOD`, e.g. `convolve(a, b)` or `convolve<11>(a, b)`.
+// Uses NTT when `G` is a quadratic non-residue of `MOD` (true for a primitive root)
+// and `MOD` - 1 has enough factors of 2 for the transform size;
+// otherwise (non-NTT-friendly MOD, e.g. 1e9+7) falls back to `convolve_mod`.
+template <int G = 3, unsigned MOD>
 std::vector<modint<MOD>> convolve(std::vector<modint<MOD>> f, std::vector<modint<MOD>> g) {
     using namespace convolution_detail;
+    using mint = modint<MOD>;
     if (f.empty() || g.empty()) return {};
     const size_t n = f.size() + g.size() - 1;
     if (std::min(f.size(), g.size()) <= NAIVE_THRESHOLD) return naive(f, g);
 
     const size_t sz = next_pow2(n);
-    f.resize(sz), g.resize(sz);
-    ntt<MOD, G>::transform(f, false), ntt<MOD, G>::transform(g, false);
-    for (size_t i = 0; i < sz; ++i) f[i] *= g[i];
-    ntt<MOD, G>::transform(f, true);
-    f.resize(n);
-    return f;
+    constexpr bool ntt_ok = MOD > 2 && mint(G).pow((MOD - 1) / 2) == MOD - 1;
+    if constexpr (ntt_ok) {
+        if (sz <= (size_t(1) << __builtin_ctz(MOD - 1))) {
+            f.resize(sz), g.resize(sz);
+            ntt<MOD, G>::transform(f, false), ntt<MOD, G>::transform(g, false);
+            for (size_t i = 0; i < sz; ++i) f[i] *= g[i];
+            ntt<MOD, G>::transform(f, true);
+            f.resize(n);
+            return f;
+        }
+    }
+
+    auto to_ll = [](const std::vector<mint>& v) {
+        std::vector<long long> w(v.size());
+        for (size_t i = 0; i < v.size(); ++i) w[i] = v[i].val;
+        return w;
+    };
+    const auto h_ll = convolve_mod(to_ll(f), to_ll(g), MOD);
+    std::vector<mint> h(n);
+    for (size_t i = 0; i < n; ++i) h[i].val = int(h_ll[i]);
+    return h;
 }
 
 // Over the integers, via FFT.
@@ -63,12 +84,12 @@ inline std::vector<long long> convolve(const std::vector<long long>& f, const st
 }
 
 namespace convolution_detail {
-constexpr int P1 = 754'974'721, G1 = 11;  // 45 * 2^24 + 1
-constexpr int P2 = 167'772'161, G2 = 3;   //  5 * 2^25 + 1
-constexpr int P3 = 469'762'049, G3 = 3;   //  7 * 2^26 + 1
+constexpr unsigned P1 = 754'974'721, G1 = 11;  // 45 * 2^24 + 1
+constexpr unsigned P2 = 167'772'161, G2 = 3;   //  5 * 2^25 + 1
+constexpr unsigned P3 = 469'762'049, G3 = 3;   //  7 * 2^26 + 1
 
 // Convolution of the residues of f, g modulo mod, computed modulo the prime P.
-template <int P, int G>
+template <unsigned P, int G>
 std::vector<modint<P>> convolve_residues
 (const std::vector<long long>& f, const std::vector<long long>& g, long long mod) {
     auto lift = [mod](const std::vector<long long>& v) {
@@ -110,6 +131,28 @@ inline std::vector<long long> convolve_mod(const std::vector<long long>& f, cons
         const i128 x = r1 + (i128)t2 * P1 + (i128)t3 * P1 * P2;
         h[i] = (long long)(x % mod);
     }
+    return h;
+}
+
+// Modulo the runtime mod of dynamic_modint<id>, which need not be NTT-friendly (or prime).
+// Uses convolve_mod, so the same bound applies:
+// exact while min(|f|, |g|) * (mod-1)^2 < P1*P2*P3 (about 5.95e25),
+// e.g. min(|f|, |g|) < ~5.9e5 for mod ~ 1e10.
+template <int id>
+std::vector<dynamic_modint<id>> convolve(const std::vector<dynamic_modint<id>>& f, const std::vector<dynamic_modint<id>>& g) {
+    using namespace convolution_detail;
+    using mint = dynamic_modint<id>;
+    if (f.empty() || g.empty()) return {};
+    if (std::min(f.size(), g.size()) <= NAIVE_THRESHOLD) return naive(f, g);
+
+    auto to_ll = [](const std::vector<mint>& v) {
+        std::vector<long long> w(v.size());
+        for (size_t i = 0; i < v.size(); ++i) w[i] = v[i].val;
+        return w;
+    };
+    const auto h_ll = convolve_mod(to_ll(f), to_ll(g), mint::mod());
+    std::vector<mint> h(h_ll.size());
+    for (size_t i = 0; i < h.size(); ++i) h[i].val = h_ll[i];
     return h;
 }
 

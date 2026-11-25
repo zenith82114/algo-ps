@@ -57,7 +57,7 @@ private:
 
 // Number-theoretic transform over modint<MOD>.
 // MOD must be a prime of form c * 2^k + 1 with primitive root G.
-template <int MOD, int G = 3>
+template <unsigned MOD, int G = 3>
 struct ntt {
     using mint = modint<MOD>;
     static constexpr int RANK = __builtin_ctz(MOD - 1);     // max transform size is 2^RANK

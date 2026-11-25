@@ -9,100 +9,88 @@ struct directed_mst_graph {
         long long cost = -1;
 
         edge() {}
-        edge(int x, int y, long long w): from(x), to(y), cost(w) {}
+        edge(int x, int y, long long w) : from(x), to(y), cost(w) {}
+    };
+
+    struct node {
+        edge e;
+        long long delta = 0;
+        int chld = -1, sibl = -1;
+
+        node(int x, int y, long long w) : e(x, y, w) {}
+
+        long long get_cost() const { return e.cost + delta; }
     };
 
     struct pairing_heap {
-        struct node {
-            edge e;
-            long long delta = 0;
-            node *chld = nullptr, *sibl = nullptr;
-
-            node(int x, int y, long long w) : e(x, y, w) {}
-            node(const edge& e) : e(e) {}
-            ~node() {
-                if (chld) delete chld;
-                if (sibl) delete sibl;
-            }
-
-            long long get_cost() const { return e.cost + delta; }
-        };
-        node *root = nullptr;
+        int root = -1;
         unsigned sz = 0;
-
-        ~pairing_heap() { if (root) delete root; }
-
-        node* merge(node *x, node *y) {
-            if (!x) return y;
-            if (!y) return x;
-            if (x->get_cost() > y->get_cost()) std::swap(x, y);
-            y->delta -= x->delta;
-            y->sibl = x->chld;
-            x->chld = y;
-            return x;
-        }
-
-        long long& delta() {
-            assert(root);
-            return root->delta;
-        }
-
-        edge top() const {
-            assert(root);
-            return root->e;
-        }
-
-        void emplace(int x, int y, long long w) {
-            ++sz;
-            root = merge(root, new node(x, y, w));
-        }
-
-        void pop() {
-            assert(root && sz > 0);
-            --sz;
-            node *x = nullptr;
-            node *s = root->chld;
-            root->chld = nullptr;
-
-            while (s) {
-                node *a = s;
-                s = s->sibl;
-                a->sibl = nullptr;
-                a->delta += root->delta;
-                node *b = nullptr;
-                if (s) {
-                    b = s;
-                    s = s->sibl;
-                    b->sibl = nullptr;
-                    b->delta += root->delta;
-                }
-                a = merge(a, b);
-                if (!x) x = a;
-                else {
-                    a->sibl = x->sibl;
-                    x->sibl = a;
-                }
-            }
-            root->chld = nullptr;
-            root->sibl = nullptr;
-            delete root;
-            root = nullptr;
-
-            while (x) {
-                node *a = x;
-                x = x->sibl;
-                a->sibl = nullptr;
-                root = merge(a, root);
-            }
-        }
-
-        void meld(pairing_heap& h) {
-            sz += h.sz;
-            h.sz = 0;
-            root = merge(root, h.root);
-            h.root = nullptr;
-        }
     };
+
+    std::vector<node> nodes;
+
+    int merge(int x, int y) {
+        if (x == -1) return y;
+        if (y == -1) return x;
+        if (nodes[x].get_cost() > nodes[y].get_cost()) std::swap(x, y);
+        nodes[y].delta -= nodes[x].delta;
+        nodes[y].sibl = nodes[x].chld;
+        nodes[x].chld = y;
+        return x;
+    }
+
+    edge top(const pairing_heap& h) const {
+        assert(h.root != -1);
+        return nodes[h.root].e;
+    }
+
+    void emplace(pairing_heap& h, int x, int y, long long w) {
+        ++h.sz;
+        nodes.emplace_back(x, y, w);
+        h.root = merge(h.root, (int)nodes.size() - 1);
+    }
+
+    void pop(pairing_heap& h) {
+        assert(h.root != -1 && h.sz > 0);
+        --h.sz;
+        const long long d = nodes[h.root].delta;
+        int x = -1, s = nodes[h.root].chld;
+
+        while (s != -1) {
+            int a = s;
+            s = nodes[a].sibl;
+            nodes[a].sibl = -1;
+            nodes[a].delta += d;
+            int b = -1;
+            if (s != -1) {
+                b = s;
+                s = nodes[b].sibl;
+                nodes[b].sibl = -1;
+                nodes[b].delta += d;
+            }
+            a = merge(a, b);
+            if (x == -1) x = a;
+            else {
+                nodes[a].sibl = nodes[x].sibl;
+                nodes[x].sibl = a;
+            }
+        }
+        h.root = -1;
+
+        while (x != -1) {
+            int a = x;
+            x = nodes[a].sibl;
+            nodes[a].sibl = -1;
+            h.root = merge(a, h.root);
+        }
+    }
+
+    void meld(pairing_heap& h, pairing_heap& g) {
+        h.sz += g.sz;
+        g.sz = 0;
+        h.root = merge(h.root, g.root);
+        g.root = -1;
+    }
 
     int n;
     std::vector<pairing_heap> heap;
@@ -125,7 +113,7 @@ struct directed_mst_graph {
           sel(2*n), chk(2*n, 0) {}
 
     void add_edge(int x, int y, long long w) {
-        heap[y].emplace(x, y, w);
+        emplace(heap[y], x, y, w);
     }
 
     // Finds a directed MST (minimum-weight arborescence) `T` rooted at `s`
@@ -136,17 +124,18 @@ struct directed_mst_graph {
         int pc = n;
         for (int x = 0; x < pc; ++x) if (x != s) {
             assert(find_scc(x) == x);
-            while (heap[x].sz > 0 && find_scc(heap[x].top().from) == x) heap[x].pop();
+            while (heap[x].sz > 0 && find_scc(top(heap[x]).from) == x) pop(heap[x]);
             assert(heap[x].sz > 0);
 
-            const edge e = sel[x] = heap[x].top();
+            const edge e = sel[x] = top(heap[x]);
             int u = find_wcc(e.from), v = find_wcc(e.to);
             if (u != v) wcc[u] = v;
             else {
                 int nx = pc++;
                 for (int y = x; y != nx; y = find_scc(sel[y].from)) {
-                    heap[y].delta() = -sel[y].cost;
-                    heap[nx].meld(heap[y]);
+                    assert(heap[y].root != -1);
+                    nodes[heap[y].root].delta = -sel[y].cost;
+                    meld(heap[nx], heap[y]);
                     scc[y] = par[y] = nx;
                 }
             }
