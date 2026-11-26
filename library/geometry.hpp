@@ -449,7 +449,7 @@ std::pair<vec2<T>, vec2<T>> closest_pair(std::vector<vec2<T>> points) {
 }
 
 template <class T>
-std::pair<vec2<T>, vec2<T>> furthest_pair(const std::vector<vec2<T>>& points) {
+std::pair<vec2<T>, vec2<T>> farthest_pair(const std::vector<vec2<T>>& points) {
     assert(points.size() >= 2);
     auto hull = convex_hull(points);
     int n = hull.size();
@@ -510,21 +510,18 @@ inline vec2<double> intersection(const halfplane& a, const halfplane& b) {
 // The i-th vertex is intersection(res[i], res[(i+1)%n]).
 // A degenerate (segment or point) intersection counts as nonempty; its vertices repeat.
 // O(n log n).
-inline std::vector<halfplane> halfplane_intersection(const std::vector<halfplane>& hp) {
-    struct item { halfplane h; size_t id; };
-    std::vector<item> v;
-    v.reserve(hp.size());
-    for (size_t i = 0; i < hp.size(); ++i) v.push_back({{hp[i].p, hp[i].d.unit()}, i});
-    // exact, on the original directions (normalizing could perturb the order)
-    std::sort(v.begin(), v.end(), [&](const item& a, const item& b) {
-        return geometry_detail::arg_cmp(hp[a.id].d, hp[b.id].d) < 0;
+inline std::vector<halfplane> halfplane_intersection(std::vector<halfplane> v) {
+    // Directions are used as given (not normalized),
+    // so the exact sort, the exact parallel tests and `intersection` all see the same vectors.
+    std::sort(v.begin(), v.end(), [](const halfplane& a, const halfplane& b) {
+        return geometry_detail::arg_cmp(a.d, b.d) < 0;
     });
 
     auto same_dir = [](const halfplane& a, const halfplane& b) {
-        return sgn(a.d.cross(b.d)) == 0 && a.d.dot(b.d) > 0;
+        return a.d.cross(b.d) == 0 && a.d.dot(b.d) > 0;
     };
     auto opposite_dir = [](const halfplane& a, const halfplane& b) {
-        return sgn(a.d.cross(b.d)) == 0 && a.d.dot(b.d) < 0;
+        return a.d.cross(b.d) == 0 && a.d.dot(b.d) < 0;
     };
     // a is strictly more restrictive than b (same direction); exact, either is fine on a tie
     auto tighter = [](const halfplane& a, const halfplane& b) {
@@ -533,36 +530,33 @@ inline std::vector<halfplane> halfplane_intersection(const std::vector<halfplane
 
     // dedup parallels
     {
-        std::vector<item> t;
+        std::vector<halfplane> t;
         for (auto& a : v) {
-            if (!t.empty() && same_dir(a.h, t.back().h)) {
-                if (tighter(a.h, t.back().h)) t.back() = a;
+            if (!t.empty() && same_dir(a, t.back())) {
+                if (tighter(a, t.back())) t.back() = a;
             }
             else t.push_back(a);
         }
-        // near -pi vs pi
-        if (t.size() > 1 && same_dir(t.front().h, t.back().h)) {
-            if (tighter(t.back().h, t.front().h)) t.front() = t.back();
+        // safety net for the wrap-around; equal directions sort adjacent anyway
+        if (t.size() > 1 && same_dir(t.front(), t.back())) {
+            if (tighter(t.back(), t.front())) t.front() = t.back();
             t.pop_back();
         }
         v.swap(t);
     }
 
-    std::deque<item> q;
+    std::deque<halfplane> q;
     for (auto& a : v) {
-        while (q.size() > 1 && a.h.out(intersection(q[q.size()-2].h, q.back().h))) q.pop_back();
-        while (q.size() > 1 && a.h.out(intersection(q[0].h, q[1].h))) q.pop_front();
-        if (!q.empty() && opposite_dir(a.h, q.back().h) && q.back().h.out(a.h.p)) return {};
+        while (q.size() > 1 && a.out(intersection(q[q.size()-2], q.back()))) q.pop_back();
+        while (q.size() > 1 && a.out(intersection(q[0], q[1]))) q.pop_front();
+        if (!q.empty() && opposite_dir(a, q.back()) && q.back().out(a.p)) return {};
         q.push_back(a);
     }
-    while (q.size() > 2 && q[0].h.out(intersection(q[q.size()-2].h, q.back().h))) q.pop_back();
-    while (q.size() > 2 && q.back().h.out(intersection(q[0].h, q[1].h))) q.pop_front();
+    while (q.size() > 2 && q[0].out(intersection(q[q.size()-2], q.back()))) q.pop_back();
+    while (q.size() > 2 && q.back().out(intersection(q[0], q[1]))) q.pop_front();
     if (q.size() < 3) return {};
 
-    std::vector<halfplane> res;
-    res.reserve(q.size());
-    for (auto& a : q) res.push_back(hp[a.id]);
-    return res;
+    return {q.begin(), q.end()};
 }
 
 namespace geometry_detail {
