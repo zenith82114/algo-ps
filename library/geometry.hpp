@@ -2,6 +2,7 @@
 #include<algorithm>
 #include<cassert>
 #include<cmath>
+#include<deque>
 #include<iostream>
 #include<limits>
 #include<random>
@@ -24,12 +25,19 @@ constexpr int sgn(S v) {
 template <class S>
 constexpr int cmp(S a, S b) { return sgn(a - b); }
 
-// Coordinates for vec2<int> should satisfy |x|, |y| <= ~1e9 so that differences fit in int
-// and products (dot, cross, l2norm_squared) fit in long long.
+namespace geometry_detail {
+// Exact sign of v, no tolerance even for FP.
+template <class S>
+constexpr int exact_sgn(S v) { return (v > 0) - (v < 0); }
+} // namespace geometry_detail
+
+// Coordinates for vec2<int> should satisfy |x|, |y| <= ~1e9
+// so that differences fit in int and products (dot, cross, l2norm_squared) fit in long long.
 template <class T>
 struct vec2 {
-    // Scalar type of products.
-    using P = std::conditional_t<std::is_integral_v<T>, long long, T>;
+    // Scalar type of products: long long for integers, at least double for FP.
+    using P = std::conditional_t<std::is_integral_v<T>, long long,
+              std::conditional_t<std::is_same_v<T, float>, double, T>>;
     static constexpr bool is_fp = std::is_floating_point_v<T>;
 
     T x = 0, y = 0;
@@ -53,23 +61,21 @@ struct vec2 {
     friend constexpr vec2 operator*(T c, vec2 a) { return a *= c; }
     friend constexpr vec2 operator/(vec2 a, T c) { return a /= c; }
 
-    // Exact for integers, within geo_eps for FP.
-    friend constexpr bool operator==(vec2 a, vec2 b) {
-        return cmp<P>(a.x, b.x) == 0 && cmp<P>(a.y, b.y) == 0;
-    }
+    // Exact even for FP; use approx_eq for tolerance.
+    friend constexpr bool operator==(vec2 a, vec2 b) { return a.x == b.x && a.y == b.y; }
     friend constexpr bool operator!=(vec2 a, vec2 b) { return !(a == b); }
-    // Lexicographic by (x, y), consistent with operator==.
+    // Lexicographic by (x, y), exact; a strict weak ordering usable in sort / std::set.
     friend constexpr bool operator<(vec2 a, vec2 b) {
-        if (int s = cmp<P>(a.x, b.x)) return s < 0;
-        return cmp<P>(a.y, b.y) < 0;
+        return a.x < b.x || (a.x == b.x && a.y < b.y);
     }
 
     constexpr P dot(vec2 o) const { return P(x) * o.x + P(y) * o.y; }
     constexpr P cross(vec2 o) const { return P(x) * o.y - P(y) * o.x; }
     constexpr P l2norm_squared() const { return dot(*this); }
-    double l2norm() const { return std::sqrt(double(l2norm_squared())); }
+    double l2norm() const { return std::hypot(double(x), double(y)); }  // no overflow/underflow
     constexpr vec2 perp() const { return vec2(-y, x); }  // rotated 90 degrees CCW
-    double angle() const { return std::atan2(double(y), double(x)); }  // in (-pi, pi]
+    // In (-pi, pi]; y = -0.0 is treated as +0.0 so that (x<0, y=0) maps to pi.
+    double angle() const { return std::atan2(y == 0 ? 0. : double(y), double(x)); }
 
     void normalize() { *this /= l2norm(); }
     vec2 unit() const { return *this / l2norm(); }
@@ -90,16 +96,43 @@ struct vec2 {
     friend std::ostream& operator<<(std::ostream& os, vec2 v) { return os << v.x << ' ' << v.y; }
 };
 
-// Relative angle from a to b: 1 if (0, pi), -1 if (-pi, 0), 0 if collinear.
+// Coordinate-wise equality within geo_eps for FP; exact for integers.
 template <class T>
-constexpr int ccw(vec2<T> a, vec2<T> b) {
-    return sgn(a.cross(b));
+constexpr bool approx_eq(vec2<T> a, vec2<T> b) {
+    using P = typename vec2<T>::P;
+    return cmp<P>(a.x, b.x) == 0 && cmp<P>(a.y, b.y) == 0;
+}
+
+// (b - a) x (c - a), exact (as computed): twice the signed area of triangle abc.
+template <class T>
+constexpr typename vec2<T>::P cross(vec2<T> a, vec2<T> b, vec2<T> c) {
+    return (b - a).cross(c - a);
+}
+
+// Relative angle from a to b: 1 if (0, pi), -1 if (-pi, 0), 0 if collinear.
+// Exact for integers. Scale-free for FP: collinear if the sine of the angle is within geo_eps
+// (a zero vector is collinear with anything).
+template <class T>
+int ccw(vec2<T> a, vec2<T> b) {
+    if constexpr (!vec2<T>::is_fp) return geometry_detail::exact_sgn(a.cross(b));
+    else {
+        double l = a.l2norm() * b.l2norm();
+        return l == 0 ? 0 : sgn(a.cross(b) / l);
+    }
 }
 
 // Orientation of a -> b -> c: 1 if CCW, -1 if CW, 0 if collinear.
+// Exact for integers; use `geometry_detail::exact_sgn(cross(a, b, c))` for FP without tolerance.
+// For FP, geo_eps is a distance: collinear if the smallest height of triangle abc
+// (the one onto its longest side) is within geo_eps, regardless of side lengths.
+// Invariant under permuting a, b, c (up to sign).
 template <class T>
-constexpr int ccw(vec2<T> a, vec2<T> b, vec2<T> c) {
-    return sgn((b - a).cross(c - a));
+int ccw(vec2<T> a, vec2<T> b, vec2<T> c) {
+    if constexpr (!vec2<T>::is_fp) return geometry_detail::exact_sgn(cross(a, b, c));
+    else {
+        double l = std::max({(b - a).l2norm(), (c - a).l2norm(), (c - b).l2norm()});
+        return l == 0 ? 0 : sgn(cross(a, b, c) / l);
+    }
 }
 
 template <class T>
@@ -112,20 +145,59 @@ constexpr typename vec2<T>::P l2dist_squared(vec2<T> a, vec2<T> b) {
     return (b - a).l2norm_squared();
 }
 
-// Checks whether two closed line segments ab and cd intersect.
-// If `open`, touching at single point (T-junction or shared endpoint) does not count.
+// Computes twice the signed area of a simple polygon `p` (positive if CCW).
 template <class T>
-bool intersects(vec2<T> a, vec2<T> b, vec2<T> c, vec2<T> d, bool open = false) {
-    int abc = ccw(a, b, c), abd = ccw(a, b, d);
-    int cda = ccw(c, d, a), cdb = ccw(c, d, b);
+typename vec2<T>::P polygon_area(const std::vector<vec2<T>>& p) {
+    typename vec2<T>::P a(0);
+    int n = p.size();
+    for (int i = 0; i < n; ++i) a += p[i].cross(p[(i+1)%n]);
+    return a;
+}
+
+namespace geometry_detail {
+template <bool exact, class T>
+bool segments_intersect(vec2<T> a, vec2<T> b, vec2<T> c, vec2<T> d, bool open) {
+    auto orient = [](vec2<T> p, vec2<T> q, vec2<T> r) {
+        if constexpr (exact) return exact_sgn(cross(p, q, r));
+        else return ccw(p, q, r);
+    };
+    int abc = orient(a, b, c), abd = orient(a, b, d);
+    int cda = orient(c, d, a), cdb = orient(c, d, b);
     if (!abc && !abd && !cda && !cdb) {  // all collinear or degenerate
-        if (b < a) std::swap(a, b);
-        if (d < c) std::swap(c, d);
-        auto lo = std::max(a, c), hi = std::min(b, d);
-        return open ? lo < hi : !(hi < lo);
+        // compare along the longer segment's direction
+        auto u = (b - a).l2norm_squared() >= (d - c).l2norm_squared() ? b - a : d - c;
+        if (u == vec2<T>()) {  // both ab, cd are points
+            if (open) return false;
+            if constexpr (exact) return a == c;
+            else return approx_eq(a, c);
+        }
+        auto s = [&](vec2<T> p) { return u.dot(p - a); };
+        auto lo = std::max(std::min(s(a), s(b)), std::min(s(c), s(d)));
+        auto hi = std::min(std::max(s(a), s(b)), std::max(s(c), s(d)));
+        if constexpr (exact || !vec2<T>::is_fp) return open ? lo < hi : lo <= hi;
+        else {
+            // overlap length, as a distance along u
+            int o = sgn((hi - lo) / u.l2norm());
+            return open ? o > 0 : o >= 0;
+        }
     }
     int ab = abc * abd, cd = cda * cdb;
     return open ? ab < 0 && cd < 0 : ab <= 0 && cd <= 0;
+}
+} // namespace geometry_detail
+
+// Checks whether two closed line segments ab and cd intersect.
+// If `open`, touching at single point (T-junction or shared endpoint) does not count.
+// Exact for integers; tolerant for FP, with geo_eps as a distance (see ccw).
+template <class T>
+bool intersects(vec2<T> a, vec2<T> b, vec2<T> c, vec2<T> d, bool open = false) {
+    return geometry_detail::segments_intersect<false>(a, b, c, d, open);
+}
+
+// Same as above, without tolerance even for FP (orientation as computed).
+template <class T>
+bool intersects_exact(vec2<T> a, vec2<T> b, vec2<T> c, vec2<T> d, bool open = false) {
+    return geometry_detail::segments_intersect<true>(a, b, c, d, open);
 }
 
 // Finds a pair of segments (ab, cd) in `s` for which `bad(a, b, c, d) == true`
@@ -149,10 +221,12 @@ std::pair<int, int> intersects(const std::vector<std::pair<vec2<T>, vec2<T>>>& s
 
         vec2<T> dir() const { return l == r ? vec2<T>(0, 1) : r - l; }
         // Which side of this segment's line `o` lies on, just after the later left endpoint.
+        // Exact even for FP, since it orders the std::set.
         int side(const segment& o) const {
+            using geometry_detail::exact_sgn;
             vec2<T> d = dir();
-            int s = ccw(d, o.l - l);
-            return s ? s : ccw(d, o.l == o.r ? o.dir() : o.r - l);
+            int s = exact_sgn(d.cross(o.l - l));
+            return s ? s : exact_sgn(d.cross(o.l == o.r ? o.dir() : o.r - l));
         }
         // Order along the sweep line, measured against whichever segment started first.
         // Ties (collinear) are broken by id.
@@ -224,56 +298,67 @@ std::pair<int, int> intersects(const std::vector<std::pair<vec2<T>, vec2<T>>>& s
 }
 
 // Finds a pair of intersecting closed segments in `s` and returns their indices, or `{-1, -1}` if none.
+// Uses the exact predicate, so it agrees with the sweep's own (exact) ordering even for FP;
+// a tolerant predicate could reject a tiny proper crossing and break the sweep's contract.
 template <class T>
 std::pair<int, int> intersects(const std::vector<std::pair<vec2<T>, vec2<T>>>& s) {
     return intersects(s, [](vec2<T> a, vec2<T> b, vec2<T> c, vec2<T> d) {
-        return intersects(a, b, c, d);
+        return intersects_exact(a, b, c, d);
     });
 }
+
+namespace geometry_detail {
+// Exact three-way comparison of the arguments of nonzero `a` and `b`, ordered over (-pi, pi].
+// No geo_eps tolerance, so it is a strict weak ordering for exactly representable products
+// (integers, or FP whose cross products round exactly).
+// For general FP, the cross product is as computed,
+// and nearly collinear directions may order inconsistently in rare cases.
+template <class T>
+int arg_cmp(vec2<T> a, vec2<T> b) {
+    // argument in (-pi, 0] ?
+    auto le_zero = [](vec2<T> v) { return v.y < 0 || (v.y == 0 && v.x > 0); };
+    bool la = le_zero(a), lb = le_zero(b);
+    if (la != lb) return la ? -1 : 1;
+    return -exact_sgn(a.cross(b));
+}
+} // namespace geometry_detail
 
 // Sorts points by argument (-pi, pi], and then by l2 magnitude.
 // Arguments are the same as atan2, except (x<0, y=0) maps to pi
 // and the origin (0, 0) maps to 0.
+// Comparisons are exact even for FP (no geo_eps).
 template <class T>
 void sort_by_argument(std::vector<vec2<T>>& points) {
     // treat origin as +x
     auto dir = [](vec2<T> a) { return a == vec2<T>() ? vec2<T>(1, 0) : a; };
 
-    // argument in (-pi, 0] ?
-    auto le_zero = [](vec2<T> a) {
-        int sy = sgn(a.y);
-        return sy < 0 || (sy == 0 && sgn(a.x) > 0);
-    };
-
     std::sort(points.begin(), points.end(), [&](vec2<T> a, vec2<T> b) {
-        vec2<T> da = dir(a), db = dir(b);
-        bool la = le_zero(da), lb = le_zero(db);
-        if (la != lb) return la;
-        if (int s = sgn(da.cross(db))) return s > 0;
-        return cmp(a.l2norm_squared(), b.l2norm_squared()) < 0;
+        if (int s = geometry_detail::arg_cmp(dir(a), dir(b))) return s < 0;
+        return a.l2norm_squared() < b.l2norm_squared();
     });
 }
 
+// Returns the strict convex hull (no collinear points) in CCW order, starting from the lexicographically smallest point.
 // Duplicate points are harmless and ignored.
+// No geo_eps tolerance. For FP, orientation is as computed (not exact predicates):
+// nearly collinear points may survive as hull vertices, and for (nearly) collinear inputs the turn at hull[0] may compute to 0.
+// Uses Andrew's monotone chain: the sort is lexicographic, which stays a strict weak ordering under FP rounding
+// (an angular sort around a pivot does not for near-collinear points).
 template <class T>
 std::vector<vec2<T>> convex_hull(std::vector<vec2<T>> points) {
-    if (points.empty()) return {};
-
-    std::swap(points[0], *min_element(points.begin(), points.end()));
-    std::sort(points.begin() + 1, points.end(), [o = points[0]](vec2<T> a, vec2<T> b) {
-        int s = ccw(o, a, b);
-        return s ? s > 0 : cmp(l2dist_squared(o, a), l2dist_squared(o, b)) < 0;
-    });
+    std::sort(points.begin(), points.end());
+    points.erase(std::unique(points.begin(), points.end()), points.end());
+    size_t n = points.size();
+    if (n <= 1) return points;
 
     std::vector<vec2<T>> hull;
-    size_t sz = 0;
-    for (auto p : points) {
-        if (sz && p == hull[sz - 1]) continue;
-        while (sz > 1 && ccw(hull[sz - 2], hull[sz - 1], p) <= 0) {
-            hull.pop_back(); --sz;
-        }
-        hull.push_back(p); ++sz;
-    }
+    auto add = [&](vec2<T> p, size_t floor) {
+        while (hull.size() > floor && cross(hull[hull.size() - 2], hull.back(), p) <= 0) hull.pop_back();
+        hull.push_back(p);
+    };
+    for (size_t i = 0; i < n; ++i) add(points[i], 1);                  // lower chain
+    for (size_t i = n - 1, lower = hull.size(); i-- > 0; ) add(points[i], lower);  // upper chain
+    hull.pop_back();  // == points[0]
     return hull;
 }
 
@@ -310,22 +395,28 @@ std::pair<vec2<T>, vec2<T>> closest_pair(std::vector<vec2<T>> points) {
     using P = typename vec2<T>::P;
     assert(points.size() >= 2);
 
+    // Window half-width md >= sqrt(md2): exact ceiling for integers.
+    // For FP, sqrt is inflated slightly to cover rounding in the computed distances.
+    // With md >= that bound, the window tests below are safe since FP rounding is monotone.
     auto ceil_sqrt = [](P d2) -> P {
-        P r = std::ceil(std::sqrt((double)d2));
-        if constexpr (!vec2<T>::is_fp) {
+        if constexpr (vec2<T>::is_fp) {
+            return std::sqrt(d2) * (1 + 1e-12);
+        }
+        else {
+            P r = std::ceil(std::sqrt((double)d2));
             while (r * r < d2) ++r;
             while (r > 0 && (r - 1) * (r - 1) >= d2) --r;
+            return r;
         }
-        return r;
     };
 
     auto clampT = [](P v) {
         return (T)std::clamp<P>(v, std::numeric_limits<T>::lowest(), std::numeric_limits<T>::max());
     };
 
+    // by (y, x), exact
     std::sort(points.begin(), points.end(), [](vec2<T> a, vec2<T> b) {
-        if (int s = cmp<P>(a.y, b.y)) return s < 0;
-        return cmp<P>(a.x, b.x) < 0;
+        return a.y < b.y || (a.y == b.y && a.x < b.x);
     });
 
     auto md2 = l2dist_squared(points[0], points[1]);
@@ -336,14 +427,15 @@ std::pair<vec2<T>, vec2<T>> closest_pair(std::vector<vec2<T>> points) {
     auto it = points.begin();
 
     for (auto p : points) {
-        while (it < points.end() && it->y + md <= p.y) bst.erase(*(it++));
+        while (it < points.end() && it->y + md < p.y) bst.erase(*(it++));
 
-        auto lb = bst.lower_bound(vec2<T>(clampT(p.x - md), p.y));
-        auto ub = bst.upper_bound(vec2<T>(clampT(p.x + md), p.y));
+        constexpr T lo = std::numeric_limits<T>::lowest(), hi = std::numeric_limits<T>::max();
+        auto lb = bst.lower_bound(vec2<T>(clampT(p.x - md), lo));
+        auto ub = bst.upper_bound(vec2<T>(clampT(p.x + md), hi));
 
         for (auto q = lb; q != ub; ++q) {
             auto d2 = l2dist_squared(p, *q);
-            if (cmp(md2, d2) > 0) {
+            if (d2 < md2) {
                 md2 = d2;
                 md = ceil_sqrt(d2);
                 res = {p, *q};
@@ -368,16 +460,19 @@ std::pair<vec2<T>, vec2<T>> furthest_pair(const std::vector<vec2<T>>& points) {
 
     auto update = [&](int i, int j) {
         auto d = l2dist_squared(hull[i], hull[j]);
-        if (cmp(md, d) < 0) {
+        if (md < d) {
             md = d;
             res = {hull[i], hull[j]};
         }
     };
 
-    auto edge = [&](int i) { return hull[(i+1)%n] - hull[i]; };
+    // Twice the signed distance of hull[k] from the line of edge i, times |edge i|.
+    // At k = i+2 this is exactly convex_hull's own orientation test,
+    // so near-collinear hull vertices (kept by the exact hull for FP) cannot stall j.
+    auto height = [&](int i, int k) { return cross(hull[i], hull[(i+1)%n], hull[k]); };
 
     for (int i = 0, j = 1; i < n; ++i) {
-        while (sgn(edge(i).cross(edge(j))) > 0) j = (j+1)%n;
+        while (height(i, (j+1)%n) > height(i, j)) j = (j+1)%n;
         update(i, j);
         update((i+1)%n, j);
     }
@@ -388,11 +483,86 @@ std::pair<vec2<T>, vec2<T>> furthest_pair(const std::vector<vec2<T>>& points) {
 std::pair<vec2<double>, double> circumcircle(vec2<double> a, vec2<double> b, vec2<double> c) {
     b -= a; c -= a;
     double d = 2. * b.cross(c);
-    assert(sgn(d) != 0);
+    assert(d != 0); // only guards the division; nearly collinear is allowed
     double ux = (c.y * b.l2norm_squared() - b.y * c.l2norm_squared()) / d;
     double uy = (b.x * c.l2norm_squared() - c.x * b.l2norm_squared()) / d;
     vec2<double> u(ux, uy);
     return {u + a, u.l2norm()};
+}
+
+// Closed half-plane: points on or to the left of the directed line through `p` along `d`.
+struct halfplane {
+    vec2<double> p, d;  // d != 0
+
+    // Whether `q` lies strictly outside (beyond geo_eps, scaled by |d|).
+    bool out(vec2<double> q) const { return sgn(d.cross(q - p) / d.l2norm()) < 0; }
+};
+
+// Returns the intersection point of the boundary lines of `a` and `b`, which must not be parallel.
+inline vec2<double> intersection(const halfplane& a, const halfplane& b) {
+    double t = (b.p - a.p).cross(b.d) / a.d.cross(b.d);
+    return a.p + t * a.d;
+}
+
+// Computes the intersection of closed half-planes `hp`, which must be bounded (or empty);
+// add a bounding box if necessary.
+// Returns the half-planes supporting the intersection in CCW order, or empty if void.
+// The i-th vertex is intersection(res[i], res[(i+1)%n]).
+// A degenerate (segment or point) intersection counts as nonempty; its vertices repeat.
+// O(n log n).
+inline std::vector<halfplane> halfplane_intersection(const std::vector<halfplane>& hp) {
+    struct item { halfplane h; size_t id; };
+    std::vector<item> v;
+    v.reserve(hp.size());
+    for (size_t i = 0; i < hp.size(); ++i) v.push_back({{hp[i].p, hp[i].d.unit()}, i});
+    // exact, on the original directions (normalizing could perturb the order)
+    std::sort(v.begin(), v.end(), [&](const item& a, const item& b) {
+        return geometry_detail::arg_cmp(hp[a.id].d, hp[b.id].d) < 0;
+    });
+
+    auto same_dir = [](const halfplane& a, const halfplane& b) {
+        return sgn(a.d.cross(b.d)) == 0 && a.d.dot(b.d) > 0;
+    };
+    auto opposite_dir = [](const halfplane& a, const halfplane& b) {
+        return sgn(a.d.cross(b.d)) == 0 && a.d.dot(b.d) < 0;
+    };
+    // a is strictly more restrictive than b (same direction); exact, either is fine on a tie
+    auto tighter = [](const halfplane& a, const halfplane& b) {
+        return b.d.cross(a.p - b.p) > 0;
+    };
+
+    // dedup parallels
+    {
+        std::vector<item> t;
+        for (auto& a : v) {
+            if (!t.empty() && same_dir(a.h, t.back().h)) {
+                if (tighter(a.h, t.back().h)) t.back() = a;
+            }
+            else t.push_back(a);
+        }
+        // near -pi vs pi
+        if (t.size() > 1 && same_dir(t.front().h, t.back().h)) {
+            if (tighter(t.back().h, t.front().h)) t.front() = t.back();
+            t.pop_back();
+        }
+        v.swap(t);
+    }
+
+    std::deque<item> q;
+    for (auto& a : v) {
+        while (q.size() > 1 && a.h.out(intersection(q[q.size()-2].h, q.back().h))) q.pop_back();
+        while (q.size() > 1 && a.h.out(intersection(q[0].h, q[1].h))) q.pop_front();
+        if (!q.empty() && opposite_dir(a.h, q.back().h) && q.back().h.out(a.h.p)) return {};
+        q.push_back(a);
+    }
+    while (q.size() > 2 && q[0].h.out(intersection(q[q.size()-2].h, q.back().h))) q.pop_back();
+    while (q.size() > 2 && q.back().h.out(intersection(q[0].h, q[1].h))) q.pop_front();
+    if (q.size() < 3) return {};
+
+    std::vector<halfplane> res;
+    res.reserve(q.size());
+    for (auto& a : q) res.push_back(hp[a.id]);
+    return res;
 }
 
 namespace geometry_detail {
@@ -409,7 +579,10 @@ std::pair<vec2<double>, double> mec_recurse(std::vector<vec2<double>>& p, std::v
 
     auto u = p.back(); p.pop_back();
     std::tie(c, r) = mec_recurse(p, s);
-    if (cmp((u - c).l2norm(), r) <= 0) {
+    // relative tolerance, so that nearly co-circular points don't join the support set
+    // (and yield ill-conditioned circumcircles) at any scale
+    constexpr double rel_eps = 1e-9;
+    if ((u - c).l2norm() <= r * (1 + rel_eps)) {
         p.push_back(u);
         return {c, r};
     }
