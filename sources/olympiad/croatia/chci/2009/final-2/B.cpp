@@ -3,7 +3,7 @@
  * A. DVAPRAVCA
  * BOJ 3121
  *
- * Bulldozer trick
+ * Bulldozer trick, segment tree (maximum subarray sum monoid)
  * Date: 2024.3.3
  */
 
