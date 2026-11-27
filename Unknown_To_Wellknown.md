@@ -423,13 +423,13 @@ Polynomial Division: [hyperbolic](https://hyperbolic.tistory.com/4) / [cubelover
   - [x] Petrozavodsk Programming Camp Winter 2017 Day 1: Jagiellonian U Contest F. Factory
   - [x] Waterloo Local Contest 26 January, 2002 E. A star not a Tree?
   - [x] BOJ 11930. Smallest Enclosing Sphere
-  - [x] ICPC Asia Region, Tsukuba 2016 J. Cover the Polygon with Your Disk
+  - [x] ICPC Asia Regional Tsukuba 2016 J. Cover the Polygon with Your Disk
 
 ## Half Plane Intersection
 
   - [x] ICPC SEERC 2002 D. Art Gallery
+  - [x] ICPC Asia Regional Tokyo 2007 I. Most Distant Point from the Sea
   - [x] Balkan OI 2011 Day 1 A. 2circles
-  - [ ] ICPC Asia Region, Tokyo 2007 I. Most Distant Point from the Sea
   - [ ] ICPC NEERC 2010 J. Jungle Outpost
 
 ## Hungarian, Dual Linear Program

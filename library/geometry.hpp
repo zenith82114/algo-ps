@@ -494,8 +494,10 @@ std::pair<vec2<double>, double> circumcircle(vec2<double> a, vec2<double> b, vec
 struct halfplane {
     vec2<double> p, d;  // d != 0
 
-    // Whether `q` lies strictly outside (beyond geo_eps, scaled by |d|).
-    bool out(vec2<double> q) const { return sgn(d.cross(q - p) / d.l2norm()) < 0; }
+    // Whether `q` lies strictly outside.
+    // No geo_eps tolerance (orientation as computed),
+    // so a slightly empty intersection is not mistaken for a nonempty one.
+    bool out(vec2<double> q) const { return geometry_detail::exact_sgn(d.cross(q - p)) < 0; }
 };
 
 // Returns the intersection point of the boundary lines of `a` and `b`, which must not be parallel.
@@ -507,8 +509,11 @@ inline vec2<double> intersection(const halfplane& a, const halfplane& b) {
 // Computes the intersection of closed half-planes `hp`, which must be bounded (or empty);
 // add a bounding box if necessary.
 // Returns the half-planes supporting the intersection in CCW order, or empty if void.
-// The i-th vertex is intersection(res[i], res[(i+1)%n]).
-// A degenerate (segment or point) intersection counts as nonempty; its vertices repeat.
+// The i-th vertex is `intersection(res[i], res[(i+1)%n])`.
+// No geo_eps tolerance: emptiness is decided by orientation tests as computed.
+// A degenerate (segment or point) intersection counts as nonempty
+// if the computed vertices do not fall outside by rounding;
+// then its vertices repeat. Do not rely on it under FP.
 // O(n log n).
 inline std::vector<halfplane> halfplane_intersection(std::vector<halfplane> v) {
     // Directions are used as given (not normalized),
