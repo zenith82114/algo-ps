@@ -1,5 +1,5 @@
 /*
- * ICPC, Regionals, Europe, Northeastern Europe Regional Contest, NEERC 2016
+ * ICPC, Regionals, Northern Eurasia, Northern Eurasia Finals 2016
  * M. Mole Tunnels
  * QOJ 12546
  *
