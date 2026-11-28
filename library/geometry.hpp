@@ -536,7 +536,6 @@ int vertex_side(const halfplane<T>& a, const halfplane<T>& b, const halfplane<T>
 // Computes the intersection of half-planes `hp`, which must be bounded (or empty);
 // add a bounding box if necessary.
 // Returns the half-planes supporting the intersection in CCW order, or empty if void.
-// The i-th vertex is `intersection(res[i], res[(i+1)%n])`.
 //
 // The half-planes are closed by default, and open (boundary excluded) if `open`,
 // in which case the result is nonempty iff the intersection has positive area.
@@ -550,11 +549,11 @@ int vertex_side(const halfplane<T>& a, const halfplane<T>& b, const halfplane<T>
 // Do not rely on it under FP, and `open` gives no guarantee either.
 // O(n log n).
 template <class T>
-std::vector<halfplane<T>> halfplane_intersection(std::vector<halfplane<T>> v, bool open = false) {
+std::vector<halfplane<T>> halfplane_intersection(std::vector<halfplane<T>> hp, bool open = false) {
     using H = halfplane<T>;
     // Directions are used as given (not normalized),
     // so the exact sort, the exact parallel tests and `intersection` all see the same vectors.
-    std::sort(v.begin(), v.end(), [](const H& a, const H& b) {
+    std::sort(hp.begin(), hp.end(), [](const H& a, const H& b) {
         return geometry_detail::arg_cmp(a.d, b.d) < 0;
     });
 
@@ -573,39 +572,41 @@ std::vector<halfplane<T>> halfplane_intersection(std::vector<halfplane<T>> v, bo
         return geometry_detail::vertex_side(a, b, c) < (open ? 1 : 0);
     };
 
-    // dedup parallels
-    {
-        std::vector<H> t;
-        for (auto& a : v) {
-            if (!t.empty() && same_dir(a, t.back())) {
-                if (tighter(a, t.back())) t.back() = a;
-            }
-            else t.push_back(a);
+    // dedup parallels in place
+    size_t m = 0;
+    for (size_t i = 0; i < hp.size(); ++i) {
+        if (m && same_dir(hp[i], hp[m-1])) {
+            if (tighter(hp[i], hp[m-1])) hp[m-1] = hp[i];
         }
-        // safety net for the wrap-around; equal directions sort adjacent anyway
-        if (t.size() > 1 && same_dir(t.front(), t.back())) {
-            if (tighter(t.back(), t.front())) t.front() = t.back();
-            t.pop_back();
-        }
-        v.swap(t);
+        else hp[m++] = hp[i];
     }
+    // safety net for the wrap-around; equal directions sort adjacent anyway
+    if (m > 1 && same_dir(hp[0], hp[m-1])) {
+        if (tighter(hp[m-1], hp[0])) hp[0] = hp[m-1];
+        --m;
+    }
+    hp.resize(m);
 
-    std::deque<H> q;
-    for (auto& a : v) {
-        while (q.size() > 1 && cut(q[q.size()-2], q.back(), a)) q.pop_back();
-        while (q.size() > 1 && cut(q[0], q[1], a)) q.pop_front();
-        if (!q.empty() && opposite_dir(a, q.back())) {
+    // deque kept in-place as hp[ft, bk)
+    size_t ft = 0, bk = 0;
+    for (size_t i = 0; i < m; ++i) {
+        const H a = hp[i];
+        while (bk - ft > 1 && cut(hp[bk-2], hp[bk-1], a)) --bk;
+        while (bk - ft > 1 && cut(hp[ft], hp[ft+1], a)) ++ft;
+        if (bk > ft && opposite_dir(a, hp[bk-1])) {
             // strip between antiparallel lines; void if its width is negative (or zero, if open)
-            int s = geometry_detail::exact_sgn(q.back().d.cross(a.p - q.back().p));
+            int s = geometry_detail::exact_sgn(hp[bk-1].d.cross(a.p - hp[bk-1].p));
             if (s < (open ? 1 : 0)) return {};
         }
-        q.push_back(a);
+        hp[bk++] = a;   // safe; bk <= i always
     }
-    while (q.size() > 2 && cut(q[q.size()-2], q.back(), q[0])) q.pop_back();
-    while (q.size() > 2 && cut(q[0], q[1], q.back())) q.pop_front();
-    if (q.size() < 3) return {};
+    while (bk - ft > 2 && cut(hp[bk-2], hp[bk-1], hp[ft])) --bk;
+    while (bk - ft > 2 && cut(hp[ft], hp[ft+1], hp[bk-1])) ++ft;
+    if (bk - ft < 3) return {};
 
-    return {q.begin(), q.end()};
+    hp.resize(bk);
+    hp.erase(hp.begin(), hp.begin() + ft);
+    return hp;
 }
 
 namespace geometry_detail {
