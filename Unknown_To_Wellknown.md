@@ -430,7 +430,7 @@ Polynomial Division: [hyperbolic](https://hyperbolic.tistory.com/4) / [cubelover
   - [x] ICPC SEERC 2002 D. Art Gallery
   - [x] ICPC Asia Regional Tokyo 2007 I. Most Distant Point from the Sea
   - [x] Balkan OI 2011 Day 1 A. 2circles
-  - [ ] ICPC NEERC 2010 J. Jungle Outpost
+  - [x] ICPC NEERC 2010 J. Jungle Outpost
 
 ## Hungarian, Dual Linear Program
 

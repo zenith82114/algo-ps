@@ -25,7 +25,7 @@ int main() {
         vector<point> P(n); for (auto& p : P) cin >> p;
         if (polygon_area(P) < 0) reverse(P.begin(), P.end());
 
-        vector<halfplane> hp;
+        vector<halfplane<double>> hp;
         for (int i = 0; i < n; ++i) hp.push_back({P[i], P[(i+1)%n] - P[i]});
 
         auto ker = halfplane_intersection(hp);

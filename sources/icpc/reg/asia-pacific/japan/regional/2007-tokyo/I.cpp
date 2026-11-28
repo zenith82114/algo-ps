@@ -26,7 +26,7 @@ int main() {
         for (int i = 0; i < n; ++i) cin >> p[i];
 
         auto decide = [&](double r) {
-            vector<halfplane> hp;
+            vector<halfplane<double>> hp;
             for (int i = 0; i < n; ++i) {
                 vec d = (p[(i+1)%n] - p[i]).unit();
                 point q = p[i] + r * d.perp();

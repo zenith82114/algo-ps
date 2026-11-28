@@ -491,51 +491,91 @@ std::pair<vec2<double>, double> circumcircle(vec2<double> a, vec2<double> b, vec
 }
 
 // Closed half-plane: points on or to the left of the directed line through `p` along `d`.
+// T is double, or an integer type for exact predicates in `halfplane_intersection`;
+// for integers, coordinates of `p` and `p + d` should satisfy |x|, |y| <= ~1e9 (as for vec2<int>).
+template <class T>
 struct halfplane {
-    vec2<double> p, d;  // d != 0
+    vec2<T> p, d;  // d != 0
 
     // Whether `q` lies strictly outside.
     // No geo_eps tolerance (orientation as computed),
     // so a slightly empty intersection is not mistaken for a nonempty one.
-    bool out(vec2<double> q) const { return geometry_detail::exact_sgn(d.cross(q - p)) < 0; }
+    bool out(vec2<T> q) const { return geometry_detail::exact_sgn(d.cross(q - p)) < 0; }
 };
 
 // Returns the intersection point of the boundary lines of `a` and `b`, which must not be parallel.
-inline vec2<double> intersection(const halfplane& a, const halfplane& b) {
-    double t = (b.p - a.p).cross(b.d) / a.d.cross(b.d);
-    return a.p + t * a.d;
+// Computed in double (rounded once at the end for integers).
+template <class T>
+vec2<double> intersection(const halfplane<T>& a, const halfplane<T>& b) {
+    double t = double((b.p - a.p).cross(b.d)) / double(a.d.cross(b.d));
+    return vec2<double>(a.p.x, a.p.y) + t * vec2<double>(a.d.x, a.d.y);
 }
 
-// Computes the intersection of closed half-planes `hp`, which must be bounded (or empty);
+namespace geometry_detail {
+// Side of the intersection point of the boundary lines of `a` and `b` w.r.t. the line of `c`:
+// 1 if strictly inside, 0 if on the line, -1 if strictly outside.
+// Exact for integers (__int128; see `halfplane` for the coordinate range).
+// For FP, orientation of the computed point, as computed.
+template <class T>
+int vertex_side(const halfplane<T>& a, const halfplane<T>& b, const halfplane<T>& c) {
+    if constexpr (vec2<T>::is_fp) return exact_sgn(c.d.cross(intersection(a, b) - c.p));
+    else {
+        using P = typename vec2<T>::P;
+        using L = __int128;
+        // |den|, |num| <= 8e18; |x|, |y| <= 3.2e28; |v| <= 1.28e38 < 2^127.
+        P den = a.d.cross(b.d);
+        P num = vec2<P>(P(b.p.x) - a.p.x, P(b.p.y) - a.p.y).cross(vec2<P>(b.d.x, b.d.y));
+        L x = L(P(a.p.x) - c.p.x) * den + L(a.d.x) * num;
+        L y = L(P(a.p.y) - c.p.y) * den + L(a.d.y) * num;
+        L v = L(c.d.x) * y - L(c.d.y) * x;
+        return exact_sgn(v) * exact_sgn(den);
+    }
+}
+} // namespace geometry_detail
+
+// Computes the intersection of half-planes `hp`, which must be bounded (or empty);
 // add a bounding box if necessary.
 // Returns the half-planes supporting the intersection in CCW order, or empty if void.
 // The i-th vertex is `intersection(res[i], res[(i+1)%n])`.
-// No geo_eps tolerance: emptiness is decided by orientation tests as computed.
+//
+// The half-planes are closed by default, and open (boundary excluded) if `open`,
+// in which case the result is nonempty iff the intersection has positive area.
+//
+// For integral T, all predicates are exact, so degenerate cases are decided correctly:
+// closed: a segment or point intersection counts as nonempty (then its vertices repeat);
+// open: it counts as empty.
+// For FP, no geo_eps tolerance: emptiness is decided by orientation tests as computed.
 // A degenerate (segment or point) intersection counts as nonempty
-// if the computed vertices do not fall outside by rounding;
-// then its vertices repeat. Do not rely on it under FP.
+// if the computed vertices do not fall outside by rounding.
+// Do not rely on it under FP, and `open` gives no guarantee either.
 // O(n log n).
-inline std::vector<halfplane> halfplane_intersection(std::vector<halfplane> v) {
+template <class T>
+std::vector<halfplane<T>> halfplane_intersection(std::vector<halfplane<T>> v, bool open = false) {
+    using H = halfplane<T>;
     // Directions are used as given (not normalized),
     // so the exact sort, the exact parallel tests and `intersection` all see the same vectors.
-    std::sort(v.begin(), v.end(), [](const halfplane& a, const halfplane& b) {
+    std::sort(v.begin(), v.end(), [](const H& a, const H& b) {
         return geometry_detail::arg_cmp(a.d, b.d) < 0;
     });
 
-    auto same_dir = [](const halfplane& a, const halfplane& b) {
+    auto same_dir = [](const H& a, const H& b) {
         return a.d.cross(b.d) == 0 && a.d.dot(b.d) > 0;
     };
-    auto opposite_dir = [](const halfplane& a, const halfplane& b) {
+    auto opposite_dir = [](const H& a, const H& b) {
         return a.d.cross(b.d) == 0 && a.d.dot(b.d) < 0;
     };
     // a is strictly more restrictive than b (same direction); exact, either is fine on a tie
-    auto tighter = [](const halfplane& a, const halfplane& b) {
+    auto tighter = [](const H& a, const H& b) {
         return b.d.cross(a.p - b.p) > 0;
+    };
+    // Whether the vertex of lines a, b is to be cut off by c.
+    auto cut = [open](const H& a, const H& b, const H& c) {
+        return geometry_detail::vertex_side(a, b, c) < (open ? 1 : 0);
     };
 
     // dedup parallels
     {
-        std::vector<halfplane> t;
+        std::vector<H> t;
         for (auto& a : v) {
             if (!t.empty() && same_dir(a, t.back())) {
                 if (tighter(a, t.back())) t.back() = a;
@@ -550,15 +590,19 @@ inline std::vector<halfplane> halfplane_intersection(std::vector<halfplane> v) {
         v.swap(t);
     }
 
-    std::deque<halfplane> q;
+    std::deque<H> q;
     for (auto& a : v) {
-        while (q.size() > 1 && a.out(intersection(q[q.size()-2], q.back()))) q.pop_back();
-        while (q.size() > 1 && a.out(intersection(q[0], q[1]))) q.pop_front();
-        if (!q.empty() && opposite_dir(a, q.back()) && q.back().out(a.p)) return {};
+        while (q.size() > 1 && cut(q[q.size()-2], q.back(), a)) q.pop_back();
+        while (q.size() > 1 && cut(q[0], q[1], a)) q.pop_front();
+        if (!q.empty() && opposite_dir(a, q.back())) {
+            // strip between antiparallel lines; void if its width is negative (or zero, if open)
+            int s = geometry_detail::exact_sgn(q.back().d.cross(a.p - q.back().p));
+            if (s < (open ? 1 : 0)) return {};
+        }
         q.push_back(a);
     }
-    while (q.size() > 2 && q[0].out(intersection(q[q.size()-2], q.back()))) q.pop_back();
-    while (q.size() > 2 && q.back().out(intersection(q[0], q[1]))) q.pop_front();
+    while (q.size() > 2 && cut(q[q.size()-2], q.back(), q[0])) q.pop_back();
+    while (q.size() > 2 && cut(q[0], q[1], q.back())) q.pop_front();
     if (q.size() < 3) return {};
 
     return {q.begin(), q.end()};
