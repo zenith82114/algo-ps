@@ -24,7 +24,7 @@ int main() {
         for (auto& p : G) cin >> p;
         auto H = convex_hull(G);
 
-        if (inside_convex(H, s, true) || inside_convex(H, t, true)) {
+        if (inside_convex(H, s) == 1 || inside_convex(H, t) == 1) {
             cout << "IMPOSSIBLE\n";
             continue;
         }

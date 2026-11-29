@@ -362,19 +362,32 @@ std::vector<vec2<T>> convex_hull(std::vector<vec2<T>> points) {
     return hull;
 }
 
-// `hull` is a convex polygon with no duplicate points.
-// If `proper`, `a` being on the boundary yields `false`.
+// Returns +1 if `a` lies strictly inside `hull`, 0 if on its boundary, or -1 if strictly outside.
+// `hull` is a strictly convex polygon in CCW order with no duplicate or collinear vertices.
+// Fewer than 3 vertices are treated as a point or segment.
+// Exact for integers; no geo_eps tolerance for FP: orientation is as computed.
+// O(log n).
 template <class T>
-bool inside_convex(const std::vector<vec2<T>>& hull, vec2<T> a, bool proper = false) {
-    size_t n = hull.size();
-    for (size_t i = 0; i < n; ++i) {
-        if (ccw(hull[i], hull[(i+1)%n], a) < (proper ? 1 : 0)) return false;
+int inside_convex(const std::vector<vec2<T>>& hull, vec2<T> a) {
+    int n = hull.size();
+    if (n < 3) return n && intersects_exact(hull[0], hull[n-1], a, a) ? 0 : -1;
+    auto orient = [](vec2<T> p, vec2<T> q, vec2<T> r) { return geometry_detail::exact_sgn(cross(p, q, r)); };
+    int l = orient(hull[0], hull[1], a), r = orient(hull[0], hull[n-1], a);
+    if (l < 0 || r > 0) return -1;  // outside the wedge at hull[0]
+    int lo = 1, hi = n-1;           // orient(hull[0], hull[lo], a) >= 0 > orient(hull[0], hull[hi], a)
+    while (lo+1 < hi) {
+        int mid = (lo + hi)/2;
+        (orient(hull[0], hull[mid], a) >= 0 ? lo : hi) = mid;
     }
-    return true;
+    int s = orient(hull[lo], hull[lo+1], a);
+    if (s < 0) return -1;
+    if (s == 0) return 0;
+    if ((lo == 1 && l == 0) || (lo == n-2 && r == 0)) return 0;  // on edge hull[0]hull[1] or hull[n-1]hull[0]
+    return +1;
 }
 
 // Checks whether closed segment `ab` intersects with proper interior of `hull`.
-// `hull` is a convex polygon with no duplicate points.
+// `hull` is a convex polygon in CCW order with no duplicate vertices.
 template <class T>
 bool intersects(const std::vector<vec2<T>>& hull, vec2<T> a, vec2<T> b) {
     size_t n = hull.size();
@@ -387,6 +400,42 @@ bool intersects(const std::vector<vec2<T>>& hull, vec2<T> a, vec2<T> b) {
     if (std::all_of(hull.begin(), hull.end(),
         [&](vec2<T> h) { return ccw(a, b, h) <= 0; })) return false;
     return true;
+}
+
+// Returns the indices of two tangent vertices from `a` onto `hull`.
+// `hull` is a convex polygon in CCW order with no duplicate or collinear vertices,
+// and `a` is strictly outside `hull`.
+// If a tangent line contains an edge, the vertex closest to `a` is selected.
+// O(log n).
+template <class T>
+std::pair<int, int> convex_tangent_vertices(const std::vector<vec2<T>>& hull, vec2<T> a) {
+    int n = hull.size();
+    assert(n > 2);
+    auto D = [&](int i) { return ccw(a, hull[i], hull[(i+1)%n]); };
+    auto S = [&](int i) { return ccw(a, hull[0], hull[i]); };
+    auto search = [](int lo, int hi, auto pred) {   // pred: true->false on (lo, hi)
+        while (lo+1 < hi) {
+            int mid = (lo + hi)/2;
+            (pred(mid) ? lo : hi) = mid;
+        }
+        return hi;
+    };
+    // Vertex in [l, r) where s*D turns from positive to negative.
+    // No collinear vertices, so a zero run of D has length at most 1.
+    auto tangent = [&](int l, int r, int s) {
+        int u = search(l-1, r-1, [&](int i) { return s*D(i) > 0; });
+        if (D(u) != 0) return u;
+        return (a - hull[u]).dot(hull[u+1] - hull[u]) < 0 ? u : u+1;
+    };
+
+    int s1 = S(1), s2 = S(n-1);
+    if (s1 && s1 == -s2) {  // hull[0] is in the back (s1 > 0) or front (s1 < 0)
+        int m = search(1, n-1, [&](int i) { return s1*S(i) > 0; });
+        return {tangent(0, m, s1), tangent(m-1, n, -s1)};
+    }
+    int s = s1 ? s1 : s2;   // hull[0] is a tangent point
+    int t = !s1 ? (s < 0) : !s2 ? (s > 0 ? n-1 : 0) : 0;   // tie-break on a tangent edge at hull[0]
+    return {t, tangent(!s1, n - !s2, s)};
 }
 
 // If there are duplicate points, the returned pair will have distance of zero.
@@ -478,16 +527,6 @@ std::pair<vec2<T>, vec2<T>> farthest_pair(const std::vector<vec2<T>>& points) {
     }
 
     return res;
-}
-
-std::pair<vec2<double>, double> circumcircle(vec2<double> a, vec2<double> b, vec2<double> c) {
-    b -= a; c -= a;
-    double d = 2. * b.cross(c);
-    assert(d != 0); // only guards the division; nearly collinear is allowed
-    double ux = (c.y * b.l2norm_squared() - b.y * c.l2norm_squared()) / d;
-    double uy = (b.x * c.l2norm_squared() - c.x * b.l2norm_squared()) / d;
-    vec2<double> u(ux, uy);
-    return {u + a, u.l2norm()};
 }
 
 // Closed half-plane: points on or to the left of the directed line through `p` along `d`.
@@ -607,6 +646,16 @@ std::vector<halfplane<T>> halfplane_intersection(std::vector<halfplane<T>> hp, b
     hp.resize(bk);
     hp.erase(hp.begin(), hp.begin() + ft);
     return hp;
+}
+
+std::pair<vec2<double>, double> circumcircle(vec2<double> a, vec2<double> b, vec2<double> c) {
+    b -= a; c -= a;
+    double d = 2. * b.cross(c);
+    assert(d != 0); // only guards the division; nearly collinear is allowed
+    double ux = (c.y * b.l2norm_squared() - b.y * c.l2norm_squared()) / d;
+    double uy = (b.x * c.l2norm_squared() - c.x * b.l2norm_squared()) / d;
+    vec2<double> u(ux, uy);
+    return {u + a, u.l2norm()};
 }
 
 namespace geometry_detail {
