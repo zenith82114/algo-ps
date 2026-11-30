@@ -404,7 +404,6 @@ Polynomial Division: [hyperbolic](https://hyperbolic.tistory.com/4) / [cubelover
 [jhnah917](https://justicehui.github.io/hard-algorithm/2021/11/15/simd-in-ps/)
 
   - [ ] QOJ 18775. 수열과 쿼리 17 - $O(Q \log N)$ vs $O(NQ/8)$
-  - [ ] ICPC SWERC 2010 C. Comparing answers - $O(N^2)$ vs $O(N^3/8)$
   - [x] QOJ 18771. 수열과 쿼리 13 - $O(Q \log N)$ vs $O(NQ/8)$
   - [ ] ICPC Asia Regional - Seoul 2021 L. Trio - $O(81N^2)$ vs $O(N^3/96)$ vs $O(20000N^2/512)$
 

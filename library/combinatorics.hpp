@@ -59,6 +59,20 @@ public:
     }
 };
 
+// Lucas's theorem: calls f(n_i, k_i) for each base-p digit pair of (n, k),
+// where C(n, k) = prod C(n_i, k_i) mod p. Remaining digits with k_i = 0 are skipped.
+// Returns false (C(n, k) = 0 mod p) as soon as some n_i < k_i.
+// O(log_p n) calls.
+template <class F>
+bool lucas_digits(long long n, long long k, int p, F f) {
+    for (; k; n /= p, k /= p) {
+        int ni = n % p, ki = k % p;
+        if (ni < ki) return false;
+        f(ni, ki);
+    }
+    return true;
+}
+
 // Binomial coefficients over `mint` (`modint<MOD>` or `dynamic_modint<id>`).
 // p = `mint::mod()` must be a prime.
 // O(p) memory for factorial tables.
@@ -92,11 +106,7 @@ public:
         if (k < 0 || n < k) return 0;
         if (n < p) return small(n, k);
         mint res = 1;
-        for (; k; n /= p, k /= p) {
-            int ni = n % p, ki = k % p;
-            if (ni < ki) return 0;
-            res *= small(ni, ki);
-        }
+        if (!lucas_digits(n, k, p, [&](int ni, int ki) { res *= small(ni, ki); })) return 0;
         return res;
     }
 };
@@ -126,6 +136,7 @@ struct binomial_mod_prime_power {
 
     int operator()(long long n, long long k) {
         if (k < 0 || n < k) return 0;
+        if (a == 1) return lucas(n, k);
 
         long long x = n, y = k, z = n - k;
         int e = 0;
@@ -143,6 +154,17 @@ struct binomial_mod_prime_power {
 
         if (e >= a) return 0;
         return mul_mod(res, pow_mod(p, e, q), q);
+    }
+
+private:
+    // a == 1 fast path: Lucas's theorem, using factp[i] = i! for i < p.
+    int lucas(long long n, long long k) const {
+        int res = 1;
+        bool nonzero = lucas_digits(n, k, p, [&](int ni, int ki) {
+            res = mul_mod(res, factp[ni], p);
+            res = mul_mod(res, mul_mod(ifactp[ki], ifactp[ni - ki], p), p);
+        });
+        return nonzero ? res : 0;
     }
 };
 

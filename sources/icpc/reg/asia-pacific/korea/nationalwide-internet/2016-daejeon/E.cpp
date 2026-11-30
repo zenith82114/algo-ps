@@ -1,6 +1,6 @@
 /*
- * ICPC, Regionals, Asia Pacific, Korea,
- * Daejeon Nationalwide Internet Competition 2016 E. Meteor Shower
+ * ICPC, Regionals, Asia Pacific, Korea, Daejeon Nationalwide Internet Competition 2016
+ * E. Meteor Shower
  * BOJ 13329
  *
  * sweep line, BBST
@@ -8,28 +8,19 @@
  */
 
 #include<bits/stdc++.h>
+#include"library/geometry.hpp"
 using namespace std;
-using i64 = int64_t;
+using ll = long long;
 
-struct vec2 {
-    int x, y;
-    vec2(): x(0), y(0) {}
-    vec2(int x, int y): x(x), y(y) {}
-    vec2 operator-(const vec2& v) const {
-        return { x - v.x, y - v.y };
-    }
-    bool operator<(const vec2& v) const {
-        return 1ll * x * v.y > 1ll * y * v.x;
+struct vec : vec2<int> {
+    vec() {}
+    vec(int x, int y) : vec2<int>(x, y) {}
+    bool operator<(const vec2& o) const {
+        return ccw(*this, o) > 0;
     }
 };
-inline i64 cross(const vec2& v, const vec2& w) {
-    return 1ll * v.x * w.y - 1ll * v.y * w.x;
-}
-inline i64 ccw(const vec2& o, const vec2& p, const vec2& q) {
-    return cross(p - o, q - o);
-}
 
-array<vec2, 100005> s, t;
+array<vec, 100005> s, t;
 
 struct set_elem {
     int id;
@@ -53,11 +44,11 @@ int main() {
     vector<int> ev; ev.reserve(2 * n);
 
     for (int i = 1; i <= n; ++i) {
-        s[i] = vec2(-1, 0);
-        t[i] = vec2(+1, 0);
+        s[i] = vec(-1, 0);
+        t[i] = vec(+1, 0);
         int m; cin >> m;
         while (m--) {
-            int x, y; cin >> x >> y; vec2 v(x, y);
+            vec v; cin >> v;
             s[i] = min(s[i], v);
             t[i] = max(t[i], v);
         }

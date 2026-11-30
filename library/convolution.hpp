@@ -24,7 +24,7 @@ inline size_t next_pow2(size_t n) {
 }
 }  // namespace convolution_detail
 
-inline std::vector<long long> convolve_mod(const std::vector<long long>& f, const std::vector<long long>& g, long long mod);
+inline std::vector<long long> convolve_mod(const std::vector<long long>& f, const std::vector<long long>& g, long long mod = 0);
 
 // Modulo a compile-time prime `MOD`, e.g. `convolve(a, b)` or `convolve<11>(a, b)`.
 // Uses NTT when `G` is a quadratic non-residue of `MOD` (true for a primitive root)
@@ -88,30 +88,44 @@ constexpr unsigned P1 = 754'974'721, G1 = 11;  // 45 * 2^24 + 1
 constexpr unsigned P2 = 167'772'161, G2 = 3;   //  5 * 2^25 + 1
 constexpr unsigned P3 = 469'762'049, G3 = 3;   //  7 * 2^26 + 1
 
-// Convolution of the residues of f, g modulo mod, computed modulo the prime P.
+// Convolution of the residues of f, g modulo mod (of f, g themselves if mod == 0),
+// computed modulo the prime P.
 template <unsigned P, int G>
 std::vector<modint<P>> convolve_residues
 (const std::vector<long long>& f, const std::vector<long long>& g, long long mod) {
     auto lift = [mod](const std::vector<long long>& v) {
         std::vector<modint<P>> w(v.size());
-        for (size_t i = 0; i < v.size(); ++i) w[i] = (v[i] % mod + mod) % mod;
+        for (size_t i = 0; i < v.size(); ++i) w[i] = mod ? (v[i] % mod + mod) % mod : v[i];
         return w;
     };
     return convolve<G>(lift(f), lift(g));
 }
 }  // namespace convolution_detail
 
-// Modulo an arbitrary mod, via NTT over three primes and CRT. Inputs may be any long long.
-// Exact while min(|f|, |g|) * (mod-1)^2 < P1*P2*P3 (about 2^85.6),
-// e.g. mod <= 2^32 for inputs up to 2^21; mod <= 2^30 for any size the transform allows.
+// Via NTT over three primes and CRT. Inputs may be any long long.
 // Transform size is limited to 2^24 (n + m - 1 <= 2^24).
+// - mod >= 1: modulo an arbitrary mod; results in [0, mod).
+//   Exact while min(|f|, |g|) * (mod-1)^2 < P1*P2*P3 (about 2^85.6),
+//   e.g. mod <= 2^32 for inputs up to 2^21; mod <= 2^30 for any size the transform allows.
+// - mod == 0: over the integers, exactly (signed results).
+//   Requires min(|f|, |g|) * max|f[i]| * max|g[j]| <= (P1*P2*P3 - 1) / 2 (about 2^84.6),
+//   e.g. lengths and values all up to 1e6 (results up to 1e18).
 inline std::vector<long long> convolve_mod(const std::vector<long long>& f, const std::vector<long long>& g, long long mod) {
     using namespace convolution_detail;
     if (f.empty() || g.empty()) return {};
-    assert(1 <= mod);
+    assert(0 <= mod);
     __extension__ typedef __int128 i128;
     const i128 P = (i128)P1 * P2 * P3;
-    assert((i128)(mod-1) * (mod-1) <= (P-1) / (i128)std::min(f.size(), g.size()));
+    const i128 len = std::min(f.size(), g.size());
+    if (mod) assert((i128)(mod-1) * (mod-1) <= (P-1) / len);
+    else {
+        auto max_abs = [](const std::vector<long long>& v) {
+            i128 m = 0;
+            for (long long x : v) m = std::max(m, x < 0 ? -(i128)x : (i128)x);
+            return m;
+        };
+        assert(max_abs(f) * max_abs(g) <= (P-1) / 2 / len);
+    }
 
     const auto h1 = convolve_residues<P1, G1>(f, g, mod);
     const auto h2 = convolve_residues<P2, G2>(f, g, mod);
@@ -129,7 +143,7 @@ inline std::vector<long long> convolve_mod(const std::vector<long long>& f, cons
         const int t2 = ((m2(h2[i].val) - m2(r1)) * inv_p1).val;
         const int t3 = ((m3(h3[i].val) - m3(r1) - m3(t2) * m3(P1)) * inv_p1p2).val;
         const i128 x = r1 + (i128)t2 * P1 + (i128)t3 * P1 * P2;
-        h[i] = (long long)(x % mod);
+        h[i] = (long long)(mod ? x % mod : x > P/2 ? x - P : x);
     }
     return h;
 }

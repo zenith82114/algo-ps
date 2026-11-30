@@ -3,6 +3,7 @@
 #include<functional>
 #include<limits>
 #include<queue>
+#include<type_traits>
 #include<utility>
 #include<vector>
 
@@ -111,6 +112,9 @@ struct min_cost_flow {
     // O(nm + A m log m): one SPFA, then one Dijkstra per augmenting path.
     std::vector<std::pair<FlowType, CostType>> plot(int s, int t) {
         constexpr CostType INF = std::numeric_limits<CostType>::max();
+        // relax only on strict improvement beyond EPS,
+        // so that rounding errors cannot create negative residual cycles
+        constexpr CostType EPS = std::is_floating_point_v<CostType> ? CostType(1e-9) : CostType(0);
 
         // initialize vertex potentials by one SPFA from s
         std::fill(dist.begin(), dist.end(), INF); dist[s] = 0;
@@ -118,7 +122,7 @@ struct min_cost_flow {
         while (!q.empty()) {
             int x = q.front(); q.pop(); inq[x] = 0;
             for (auto [y, e] : adj[x]) {
-                if (dist[y] > dist[x] + cost[e] && cap[e] > 0) {
+                if (dist[y] > dist[x] + cost[e] + EPS && cap[e] > 0) {
                     dist[y] = dist[x] + cost[e];
                     if (!inq[y]) { q.push(y); inq[y] = 1; }
                 }
@@ -137,7 +141,7 @@ struct min_cost_flow {
                 if (d > dist[x]) continue;
                 for (auto [y, e] : adj[x]) if (cap[e] > 0) {
                     CostType nd = d + cost[e] + pot[x] - pot[y];
-                    if (dist[y] > nd) {
+                    if (dist[y] > nd + EPS) {
                         dist[y] = nd;
                         pred[y] = {x, e};
                         pq.emplace(nd, y);
