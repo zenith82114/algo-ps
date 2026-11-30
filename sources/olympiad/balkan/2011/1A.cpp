@@ -27,7 +27,7 @@ int main() {
         for (int i = 0; i < n; ++i) {
             vec d = (p[(i+1)%n] - p[i]).unit();
             point q = p[i] + r * d.perp();
-            hp.push_back({q, d});
+            hp.emplace_back(q, d);
         }
 
         auto ker = halfplane_intersection(std::move(hp));

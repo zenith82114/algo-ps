@@ -24,8 +24,8 @@ int main() {
     auto decide = [&](int k) {
         vector<halfplane<ll>> hp;
         for (int i = 0; i < n; ++i) {
-            hp.push_back({p[i], p[(i+1)%n] - p[i]});
-            hp.push_back({p[i], p[(i+k)%n] - p[i]});
+            hp.emplace_back(p[i], p[(i+1)%n] - p[i]);
+            hp.emplace_back(p[i], p[(i+k)%n] - p[i]);
         }
         return !halfplane_intersection(hp, true).empty();
     };

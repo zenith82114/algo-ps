@@ -529,46 +529,87 @@ std::pair<vec2<T>, vec2<T>> farthest_pair(const std::vector<vec2<T>>& points) {
     return res;
 }
 
-// Closed half-plane: points on or to the left of the directed line through `p` along `d`.
-// T is double, or an integer type for exact predicates in `halfplane_intersection`;
-// for integers, coordinates of `p` and `p + d` should satisfy |x|, |y| <= ~1e9 (as for vec2<int>).
+namespace geometry_detail {
+// Wide scalar for half-plane predicates: __int128 for integers, the product type for FP.
+template <class T>
+using hp_wide_t = std::conditional_t<std::is_integral_v<T>, __int128, typename vec2<T>::P>;
+} // namespace geometry_detail
+
+// Closed half-plane a x + b y + c >= 0 with (a, b) != (0, 0).
+// (a, b) is the inward normal; the boundary is directed along (b, -a), interior on the left.
+// T is double, or an integer type for exact predicates in `halfplane_intersection`.
+// For integers, coefficients are long long and the predicates are exact if
+// |a|, |b| <= A and |c| <= C with A^2 C <= ~2.5e37,
+// e.g. all coefficients up to ~2.9e12, or the two-point constructor with |x|, |y| <= ~1e9.
+// For FP, absolute accuracy degrades with the distance of the boundary from the origin
+// (c carries it); translate the input near the origin if coordinates are large.
 template <class T>
 struct halfplane {
-    vec2<T> p, d;  // d != 0
+    using P = typename vec2<T>::P;
+    using W = geometry_detail::hp_wide_t<T>;
+    P a = 0, b = 0, c = 0;
 
+    halfplane() = default;
+    // a x + b y + c >= 0.
+    constexpr halfplane(P a, P b, P c) : a(a), b(b), c(c) { assert(a != 0 || b != 0); }
+    // Points on or to the left of the directed line passing p in direction d.
+    // For FP the boundary passes through p up to rounding.
+    constexpr halfplane(vec2<T> p, vec2<T> d)
+        : a(-d.y), b(d.x), c(-(a*p.x + b*p.y)) { assert(a != 0 || b != 0); }
+
+    constexpr vec2<P> normal() const { return vec2<P>(a, b); }  // inward
+    constexpr vec2<P> dir() const { return vec2<P>(b, -a); }    // boundary direction
+
+    // a q.x + b q.y + c, in the wide type (exact for integers).
+    constexpr W eval(vec2<T> q) const { return W(a)*q.x + W(b)*q.y + c; }
     // Whether `q` lies strictly outside.
-    // No geo_eps tolerance (orientation as computed),
+    // No geo_eps tolerance (sign as computed),
     // so a slightly empty intersection is not mistaken for a nonempty one.
-    bool out(vec2<T> q) const { return geometry_detail::exact_sgn(d.cross(q - p)) < 0; }
+    bool out(vec2<T> q) const { return geometry_detail::exact_sgn(eval(q)) < 0; }
 };
 
-// Returns the intersection point of the boundary lines of `a` and `b`, which must not be parallel.
-// Computed in double (rounded once at the end for integers).
+// Returns the intersection point of the boundary lines of `h` and `g`, which must not be parallel.
+// By Cramer's rule; for integers, the exact numerators and denominator are divided in long double.
 template <class T>
-vec2<double> intersection(const halfplane<T>& a, const halfplane<T>& b) {
-    double t = double((b.p - a.p).cross(b.d)) / double(a.d.cross(b.d));
-    return vec2<double>(a.p.x, a.p.y) + t * vec2<double>(a.d.x, a.d.y);
+vec2<double> intersection(const halfplane<T>& h, const halfplane<T>& g) {
+    using W = geometry_detail::hp_wide_t<T>;
+    W d = W(h.a) * g.b - W(g.a) * h.b;
+    W x = W(h.b) * g.c - W(g.b) * h.c;
+    W y = W(h.c) * g.a - W(g.c) * h.a;
+    using D = std::conditional_t<std::is_integral_v<T>, long double, W>;
+    return vec2<double>(double(D(x) / D(d)), double(D(y) / D(d)));
 }
 
 namespace geometry_detail {
-// Side of the intersection point of the boundary lines of `a` and `b` w.r.t. the line of `c`:
+// Side of the intersection point of the boundary lines of `h` and `g` w.r.t. `e`:
 // 1 if strictly inside, 0 if on the line, -1 if strictly outside.
-// Exact for integers (__int128; see `halfplane` for the coordinate range).
-// For FP, orientation of the computed point, as computed.
+// Exact for integers: sign(det[h; g; e]) * sign(h.a g.b - g.a h.b), in __int128 (|det| <= 6 A^2 C).
+// For FP, the sign of `e` at the computed point, as computed.
 template <class T>
-int vertex_side(const halfplane<T>& a, const halfplane<T>& b, const halfplane<T>& c) {
-    if constexpr (vec2<T>::is_fp) return exact_sgn(c.d.cross(intersection(a, b) - c.p));
-    else {
-        using P = typename vec2<T>::P;
-        using L = __int128;
-        // |den|, |num| <= 8e18; |x|, |y| <= 3.2e28; |v| <= 1.28e38 < 2^127.
-        P den = a.d.cross(b.d);
-        P num = vec2<P>(P(b.p.x) - a.p.x, P(b.p.y) - a.p.y).cross(vec2<P>(b.d.x, b.d.y));
-        L x = L(P(a.p.x) - c.p.x) * den + L(a.d.x) * num;
-        L y = L(P(a.p.y) - c.p.y) * den + L(a.d.y) * num;
-        L v = L(c.d.x) * y - L(c.d.y) * x;
-        return exact_sgn(v) * exact_sgn(den);
+int vertex_side(const halfplane<T>& h, const halfplane<T>& g, const halfplane<T>& e) {
+    if constexpr (vec2<T>::is_fp) {
+        vec2<double> v = intersection(h, g);
+        return exact_sgn(e.a * v.x + e.b * v.y + e.c);
     }
+    else {
+        using L = __int128;
+        L d = L(h.a) * g.b - L(g.a) * h.b;
+        L det = L(h.a) * (L(g.b) * e.c - L(e.b) * g.c)
+              - L(h.b) * (L(g.a) * e.c - L(e.a) * g.c)
+              + L(h.c) * (L(g.a) * e.b - L(e.a) * g.b);
+        return exact_sgn(det) * exact_sgn(d);
+    }
+}
+
+// For parallel (or antiparallel) `h` and `g`: the side of `g` that the boundary of `h` lies on,
+// i.e. the sign of `g` at the foot of the perpendicular from the origin to h's line,
+// times |n_h|^2 > 0: g.c |n_h|^2 - h.c (n_h . n_g). Exact for integers (|.| <= 4 A^2 C).
+template <class T>
+int parallel_side(const halfplane<T>& h, const halfplane<T>& g) {
+    using W = hp_wide_t<T>;
+    W nn = W(h.a) * h.a + W(h.b) * h.b;
+    W ng = W(h.a) * g.a + W(h.b) * g.b;
+    return exact_sgn(W(g.c) * nn - W(h.c) * ng);
 }
 } // namespace geometry_detail
 
@@ -582,7 +623,7 @@ int vertex_side(const halfplane<T>& a, const halfplane<T>& b, const halfplane<T>
 // For integral T, all predicates are exact, so degenerate cases are decided correctly:
 // closed: a segment or point intersection counts as nonempty (then its vertices repeat);
 // open: it counts as empty.
-// For FP, no geo_eps tolerance: emptiness is decided by orientation tests as computed.
+// For FP, no geo_eps tolerance: emptiness is decided by sign tests as computed.
 // A degenerate (segment or point) intersection counts as nonempty
 // if the computed vertices do not fall outside by rounding.
 // Do not rely on it under FP, and `open` gives no guarantee either.
@@ -590,25 +631,28 @@ int vertex_side(const halfplane<T>& a, const halfplane<T>& b, const halfplane<T>
 template <class T>
 std::vector<halfplane<T>> halfplane_intersection(std::vector<halfplane<T>> hp, bool open = false) {
     using H = halfplane<T>;
-    // Directions are used as given (not normalized),
-    // so the exact sort, the exact parallel tests and `intersection` all see the same vectors.
-    std::sort(hp.begin(), hp.end(), [](const H& a, const H& b) {
-        return geometry_detail::arg_cmp(a.d, b.d) < 0;
+    using W = geometry_detail::hp_wide_t<T>;
+    using geometry_detail::exact_sgn;
+    // cross and dot of the boundary directions (b, -a); coefficients are used as given
+    // (not normalized), so all predicates and `intersection` see the same lines.
+    auto dcross = [](const H& h, const H& g) { return exact_sgn(W(h.a) * g.b - W(h.b) * g.a); };
+    auto ddot = [](const H& h, const H& g) { return exact_sgn(W(h.a) * g.a + W(h.b) * g.b); };
+
+    // sort by the argument of the direction in (-pi, pi], exact
+    auto lower = [](const H& h) { return h.a > 0 || (h.a == 0 && h.b > 0); };  // arg in (-pi, 0]
+    std::sort(hp.begin(), hp.end(), [&](const H& h, const H& g) {
+        bool x = lower(h), y = lower(g);
+        if (x != y) return x;
+        return dcross(h, g) > 0;
     });
 
-    auto same_dir = [](const H& a, const H& b) {
-        return a.d.cross(b.d) == 0 && a.d.dot(b.d) > 0;
-    };
-    auto opposite_dir = [](const H& a, const H& b) {
-        return a.d.cross(b.d) == 0 && a.d.dot(b.d) < 0;
-    };
-    // a is strictly more restrictive than b (same direction); exact, either is fine on a tie
-    auto tighter = [](const H& a, const H& b) {
-        return b.d.cross(a.p - b.p) > 0;
-    };
-    // Whether the vertex of lines a, b is to be cut off by c.
-    auto cut = [open](const H& a, const H& b, const H& c) {
-        return geometry_detail::vertex_side(a, b, c) < (open ? 1 : 0);
+    auto same_dir = [&](const H& h, const H& g) { return dcross(h, g) == 0 && ddot(h, g) > 0; };
+    auto opposite_dir = [&](const H& h, const H& g) { return dcross(h, g) == 0 && ddot(h, g) < 0; };
+    // h is strictly more restrictive than g (same direction); exact, either is fine on a tie
+    auto tighter = [](const H& h, const H& g) { return geometry_detail::parallel_side(h, g) > 0; };
+    // Whether the vertex of lines h, g is to be cut off by e.
+    auto cut = [open](const H& h, const H& g, const H& e) {
+        return geometry_detail::vertex_side(h, g, e) < (open ? 1 : 0);
     };
 
     // dedup parallels in place
@@ -634,7 +678,7 @@ std::vector<halfplane<T>> halfplane_intersection(std::vector<halfplane<T>> hp, b
         while (bk - ft > 1 && cut(hp[ft], hp[ft+1], a)) ++ft;
         if (bk > ft && opposite_dir(a, hp[bk-1])) {
             // strip between antiparallel lines; void if its width is negative (or zero, if open)
-            int s = geometry_detail::exact_sgn(hp[bk-1].d.cross(a.p - hp[bk-1].p));
+            int s = geometry_detail::parallel_side(a, hp[bk-1]);
             if (s < (open ? 1 : 0)) return {};
         }
         hp[bk++] = a;   // safe; bk <= i always
