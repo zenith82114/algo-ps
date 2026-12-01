@@ -368,7 +368,7 @@ Polynomial Division: [hyperbolic](https://hyperbolic.tistory.com/4) / [cubelover
 [jhnah917](https://github.com/justiceHui/SSU-SCCC-Study/blob/master/2022-autumn-adv/slide/05.pdf)
 
   - [x] 경기과학고등학교 나는코더다 2017 송년대회 F. 아티스트
-  - [ ] Balkan OI 2011 Day 2 B. timeismoney
+  - [x] Balkan OI 2011 Day 2 B. timeismoney
   - [ ] 국제정보올림피아드 대표학생 선발고사 2020 1차 B. 뚫기
 
 ## Exchange Argument on Trees
