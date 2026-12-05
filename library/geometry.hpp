@@ -307,7 +307,6 @@ std::pair<int, int> intersects(const std::vector<std::pair<vec2<T>, vec2<T>>>& s
     });
 }
 
-namespace geometry_detail {
 // Exact three-way comparison of the arguments of nonzero `a` and `b`, ordered over (-pi, pi].
 // No geo_eps tolerance, so it is a strict weak ordering for exactly representable products
 // (integers, or FP whose cross products round exactly).
@@ -319,9 +318,8 @@ int arg_cmp(vec2<T> a, vec2<T> b) {
     auto le_zero = [](vec2<T> v) { return v.y < 0 || (v.y == 0 && v.x > 0); };
     bool la = le_zero(a), lb = le_zero(b);
     if (la != lb) return la ? -1 : 1;
-    return -exact_sgn(a.cross(b));
+    return -geometry_detail::exact_sgn(a.cross(b));
 }
-} // namespace geometry_detail
 
 // Sorts points by argument (-pi, pi], and then by l2 magnitude.
 // Arguments are the same as atan2, except (x<0, y=0) maps to pi
@@ -333,7 +331,7 @@ void sort_by_argument(std::vector<vec2<T>>& points) {
     auto dir = [](vec2<T> a) { return a == vec2<T>() ? vec2<T>(1, 0) : a; };
 
     std::sort(points.begin(), points.end(), [&](vec2<T> a, vec2<T> b) {
-        if (int s = geometry_detail::arg_cmp(dir(a), dir(b))) return s < 0;
+        if (int s = arg_cmp(dir(a), dir(b))) return s < 0;
         return a.l2norm_squared() < b.l2norm_squared();
     });
 }
