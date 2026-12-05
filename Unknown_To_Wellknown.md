@@ -508,6 +508,7 @@ Polynomial Division: [hyperbolic](https://hyperbolic.tistory.com/4) / [cubelover
 ## Network Flow Optimization with Data Structures
 
   - [x] USACO February 2012 Contest Gold 1. Cow Coupons
+  - [x] 2019 KAIST RUN Spring Contest F. Eat Economically
   - [x] APIO 2007 B. Backup
   - [x] 단대소프트고 2023 알고리즘 대회 G. 병사 분배
   - [x] China NOI 2019 3. Sequence
