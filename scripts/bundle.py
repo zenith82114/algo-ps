@@ -203,6 +203,12 @@ def split_top_level(ts: list, sep: str) -> list:
 
 def declared_names(ts: list):
     # Names declared by a top-level declaration, or None if it must always be kept.
+    # Class template specializations (`template <> struct Foo<int>`, `struct Foo<T*>`)
+    # declare the name of their primary template, so they are kept along with it.
+    explicit = False
+    while ts[:3] == ['template', '<', '>']:
+        ts = ts[3:]
+        explicit = True
     ts = skip_template_header(ts)
     if not ts:
         return None
@@ -214,6 +220,8 @@ def declared_names(ts: list):
     if not head:
         return None
     first = head[0]
+    if explicit and first not in ('struct', 'class', 'union'):
+        return None  # explicit function or variable specializations
     if first == 'typedef':
         name = name_before(ts, len(ts) - 1) if ts[-1] == ';' else None
         return {name} if name else None
@@ -235,7 +243,9 @@ def declared_names(ts: list):
                     return names or None
         if rest and IDENT.fullmatch(rest[0]) and (len(rest) == 1 or rest[1] in (':', 'final')):
             return names | {rest[0]}
-        return None  # anonymous, specialized or unusual
+        if first != 'enum' and len(rest) >= 2 and IDENT.fullmatch(rest[0]) and rest[1] == '<':
+            return {rest[0]}  # specialization
+        return None  # anonymous, qualified (e.g. std::hash<...>) or unusual
     if first == 'using':
         if len(head) >= 3 and IDENT.fullmatch(head[1]) and head[2] == '=':
             return {head[1]}
@@ -296,6 +306,8 @@ def function_start(ts: list):
 
 def needs_semicolon(head: list) -> bool:
     # Whether a declaration continues past its closing brace up to a `;`.
+    while head[:3] == ['template', '<', '>']:
+        head = head[3:]
     ts = skip_template_header(head) or head
     while ts and ts[0] in SPECIFIERS | {'typedef'}:
         ts = ts[1:]
