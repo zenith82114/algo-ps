@@ -3,39 +3,38 @@
 #include<array>
 #include<cassert>
 #include<queue>
+#include<ranges>
 #include<string>
 #include<tuple>
 #include<vector>
 #include"static_rmq.hpp"
 
-template <class T>
-struct KMP {
-    T p;
-    std::vector<int> ff;
+template <std::ranges::random_access_range S>
+std::vector<int> failure_function(const S& p) {
+    std::vector<int> ff(p.size(), 0);
+    for (size_t j = 0, i = 1; i < p.size(); ++i) {
+        while (j > 0 && p[i] != p[j]) j = ff[j-1];
+        if (p[i] == p[j]) ++j;
+        ff[i] = j;
+    }
+    return ff;
+}
 
-    KMP(const T& pattern) : p(pattern), ff(pattern.size(), 0) {
-        for (size_t j = 0, i = 1; i < p.size(); ++i) {
-            while (j > 0 && p[i] != p[j]) j = ff[j-1];
-            if (p[i] == p[j]) ++j;
-            ff[i] = j;
+// Returns the starting (left) indices of occurrences of `p` in `t`.
+// `ff` is the failure function of `p` (as computed via `failure_function`).
+template <std::ranges::random_access_range S>
+std::vector<int> kmp_search(const S& t, const S& p, const std::vector<int>& ff) {
+    std::vector<int> occ;
+    for (size_t j = 0, i = 0; i < t.size(); ++i) {
+        while (j > 0 && t[i] != p[j]) j = ff[j-1];
+        if (t[i] == p[j]) ++j;
+        if (j == p.size()) {
+            occ.push_back(i + 1 - p.size());
+            j = ff[j-1];
         }
     }
-
-    // Returns the starting indices of occurrences of `pattern`.
-    std::vector<int> search(const T& text) const {
-        std::vector<int> occ;
-
-        for (size_t j = 0, i = 0; i < text.size(); ++i) {
-            while (j > 0 && text[i] != p[j]) j = ff[j-1];
-            if (text[i] == p[j]) ++j;
-            if (j == p.size()) {
-                occ.push_back(i);
-                j = ff[j-1];
-            }
-        }
-        return occ;
-    }
-};
+    return occ;
+}
 
 // Hardcoded for lowercase letters.
 struct aho_corasick_trie {
@@ -114,8 +113,8 @@ private:
 };
 
 // `z[i] (0 <= i < |s|)` is the length of longest common prefix of `s` and `s[i:]`.
-template <class T>
-std::vector<int> z_function(const T& s) {
+template <std::ranges::random_access_range S>
+std::vector<int> z_function(const S& s) {
     int n = s.size();
     std::vector<int> z(n);
 
@@ -331,8 +330,8 @@ private:
 // Returns the boundaries of Lyndon factorization of `s`;
 // each open interval `[b[i], b[i+1])` gives a Lyndon factor of `s`.
 // Duval's O(n).
-template <class T>
-std::vector<int> lyndon_factorization(const T& s) {
+template <std::ranges::random_access_range S>
+std::vector<int> lyndon_factorization(const S& s) {
     const int n = s.size();
     std::vector<int> b {0};
 
