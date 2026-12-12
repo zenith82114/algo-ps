@@ -182,7 +182,7 @@ std::vector<int> manacher(const std::string& s) {
 
     int p = 1;
     for (int i = 1; i < m; ++i) {
-        rad[i] = std::min(rad[2*p - i], std::max(0, p + rad[p] - i));
+        if (i < p + rad[p]) rad[i] = std::min(rad[2*p - i], p + rad[p] - i);
 
         while (0 <= i - rad[i] - 1 && i + rad[i] + 1 < m
             && t[i - rad[i] - 1] == t[i + rad[i] + 1]) ++rad[i];
