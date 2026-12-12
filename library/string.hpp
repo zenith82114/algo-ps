@@ -2,12 +2,54 @@
 #include<algorithm>
 #include<array>
 #include<cassert>
+#include<chrono>
+#include<cstdint>
 #include<queue>
+#include<random>
 #include<ranges>
 #include<string>
 #include<tuple>
 #include<vector>
 #include"static_rmq.hpp"
+
+// Polynomial rolling hash with double hashing (mod 1e9+7 and 998244353).
+// Bases are randomized once per run and shared by all instances,
+// so hashes of substrings of different strings are comparable.
+struct rabin_karp {
+private:
+    // Declared first: static member initializers below are not a complete-class context.
+    static uint64_t random_base(uint64_t m) {
+        static std::mt19937_64 rng(std::chrono::steady_clock::now().time_since_epoch().count());
+        return std::uniform_int_distribution<uint64_t>(256, m - 1)(rng);
+    }
+
+public:
+    static constexpr uint64_t M1 = 1'000'000'007, M2 = 998'244'353;
+    inline static const uint64_t B1 = random_base(M1), B2 = random_base(M2);
+
+    // h[i] = hash of s[0 .. i-1], p[i] = B^i
+    std::vector<uint64_t> h1, h2, p1, p2;
+
+    rabin_karp(const std::string& s) {
+        int n = s.size();
+        h1.assign(n+1, 0); h2.assign(n+1, 0);
+        p1.assign(n+1, 1); p2.assign(n+1, 1);
+        for (int i = 0; i < n; ++i) {
+            uint64_t c = (unsigned char)s[i] + 1;
+            h1[i+1] = (h1[i] * B1 + c) % M1;
+            h2[i+1] = (h2[i] * B2 + c) % M2;
+            p1[i+1] = p1[i] * B1 % M1;
+            p2[i+1] = p2[i] * B2 % M2;
+        }
+    }
+
+    // Hash of `s[l .. r-1]` `(0 <= l <= r <= |s|)`, both moduli packed into one 64-bit value.
+    uint64_t get(int l, int r) const {
+        uint64_t x = (h1[r] + M1 * M1 - h1[l] * p1[r-l]) % M1;
+        uint64_t y = (h2[r] + M2 * M2 - h2[l] * p2[r-l]) % M2;
+        return x << 32 | y;
+    }
+};
 
 template <std::ranges::random_access_range S>
 std::vector<int> failure_function(const S& p) {
