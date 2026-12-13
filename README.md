@@ -25,9 +25,16 @@ bash scripts/init.sh file.[cpp/py]
 # compile, run with `input` (default: `input.txt`), and emit a bundled `submit.cpp`
 bash scripts/run.sh file.cpp [input]
 
+# emit a bundled `submit.cpp`
+python3 scripts/bundle.py file.cpp
+
 # run with `input` (default: `input.txt`)
 bash scripts/run.sh file.py [input]
 ```
+
+> [!NOTE]
+> Some C++ solutions (e.g., IOI problems) must include special header(s) which are supplied by the judge and not stored in this repo. They cannot be run with `run.sh` directly, but you can still use `bundle.py` to inline local library headers.
+
 
 ### `sources`
 

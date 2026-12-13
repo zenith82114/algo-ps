@@ -4,6 +4,8 @@ Usage: python3 scripts/bundle.py solve.cpp [-o submit.cpp] [--keep-comments]
                                             [--keep-unused | --by-name]
 
 Quoted includes are resolved relative to the including file, then the repo root.
+Those found in neither place (e.g. a judge's grader header) are kept as they are;
+the g++ checks below see an empty file in their place.
 Each header is inlined at most once; `#pragma once` lines are dropped.
 System includes (<...>) are kept once each; standard headers are dropped
 after <bits/stdc++.h>, which already covers them.
@@ -30,11 +32,11 @@ PRAGMA_ONCE = re.compile(r'^\s*#\s*pragma\s+once\b')
 BITS_STDCXX = 'bits/stdc++.h'
 
 
-def resolve(name: str, base: Path) -> Path:
+def resolve(name: str, base: Path):
     for cand in (base / name, ROOT / name):
         if cand.is_file():
             return cand.resolve()
-    sys.exit(f'bundle: cannot find "{name}" (from {base})')
+    return None
 
 
 def is_standard(header: str) -> bool:
@@ -43,8 +45,10 @@ def is_standard(header: str) -> bool:
     return '/' not in header and '.' not in header
 
 
-def expand(path: Path, is_main: bool, seen: set, seen_system: set, out: list) -> None:
+def expand(path: Path, is_main: bool, seen: set, seen_system: set, out: list,
+           missing: set) -> None:
     # Appends (is_main, line) pairs, so lines from headers can be pruned later.
+    # Quoted includes that cannot be found are kept once each and added to `missing`.
     for line in path.read_text().splitlines():
         if PRAGMA_ONCE.match(line):
             continue
@@ -60,10 +64,18 @@ def expand(path: Path, is_main: bool, seen: set, seen_system: set, out: list) ->
         if not m:
             out.append((is_main, line))
             continue
-        header = resolve(m.group(1), path.parent)
+        name = m.group(1)
+        header = resolve(name, path.parent)
+        if header is None:
+            if name not in missing:
+                missing.add(name)
+                print(f'bundle: "{name}" not found locally; keeping its #include',
+                      file=sys.stderr)
+                out.append((is_main, line))
+            continue
         if header not in seen:
             seen.add(header)
-            expand(header, False, seen, seen_system, out)
+            expand(header, False, seen, seen_system, out, missing)
 
 
 # ---- Pruning unused header declarations ----
@@ -424,10 +436,16 @@ def render(text: str, nodes: list, toks: list, start: int, end: int, probe: dict
     return ''.join(out)
 
 
-def compile_cpp(text: str, flags: list, tmp: Path):
+def compile_cpp(text: str, flags: list, tmp: Path, missing: set):
     # Compiles text with g++. Returns whether it succeeded, or None if g++ is missing.
+    # Headers in `missing` are replaced by empty files next to the source.
     src = tmp / 'bundle_probe.cpp'
     src.write_text(text)
+    for name in missing:
+        stub = tmp / name
+        if tmp.resolve() in stub.resolve().parents:
+            stub.parent.mkdir(parents=True, exist_ok=True)
+            stub.touch()
     try:
         result = subprocess.run(['g++', '-std=gnu++20', '-w', *flags, str(src)],
                                 capture_output=True, text=True)
@@ -436,11 +454,11 @@ def compile_cpp(text: str, flags: list, tmp: Path):
     return result.returncode == 0
 
 
-def emitted_files(text: str, tmp: Path):
+def emitted_files(text: str, tmp: Path, missing: set):
     # File names in the debug line table of the compiled text, i.e. those that got code.
     # None if it does not compile or the tools are missing.
     obj = tmp / 'bundle_probe.o'
-    if not compile_cpp(text, ['-O0', '-g', '-c', '-o', str(obj)], tmp):
+    if not compile_cpp(text, ['-O0', '-g', '-c', '-o', str(obj)], tmp, missing):
         return None
     try:
         result = subprocess.run(['objdump', '--dwarf=decodedline', str(obj)],
@@ -450,7 +468,7 @@ def emitted_files(text: str, tmp: Path):
     return {line.split()[0] for line in result.stdout.splitlines() if line.strip()}
 
 
-def prune(lines: list, use_compiler: bool) -> str:
+def prune(lines: list, use_compiler: bool, missing: set) -> str:
     # Groups lines into consecutive runs from the main file or from headers,
     # drops unreferenced header declarations, and joins the result.
     segments = []
@@ -509,7 +527,7 @@ def prune(lines: list, use_compiler: bool) -> str:
     labels = {node: f'bundle_fn_{k}' for k, node in enumerate(candidates)}
     by_name = emit()
     with tempfile.TemporaryDirectory() as tmp:
-        files = emitted_files(emit(labels), Path(tmp))
+        files = emitted_files(emit(labels), Path(tmp), missing)
         if files is None:
             print('bundle: could not compile with g++ and objdump; '
                   'removed unused code by name only', file=sys.stderr)
@@ -519,7 +537,7 @@ def prune(lines: list, use_compiler: bool) -> str:
             return by_name
         select(dead)
         text = emit()
-        if not compile_cpp(text, ['-fsyntax-only'], Path(tmp)):
+        if not compile_cpp(text, ['-fsyntax-only'], Path(tmp), missing):
             print('bundle: code pruned with g++ does not compile; '
                   'removed unused code by name only', file=sys.stderr)
             return by_name
@@ -594,12 +612,12 @@ def main() -> None:
     unused.add_argument('--by-name', action='store_true')
     args = parser.parse_args()
 
-    lines = []
-    expand(args.source.resolve(), True, set(), set(), lines)
+    lines, missing = [], set()
+    expand(args.source.resolve(), True, set(), set(), lines, missing)
     if args.keep_unused:
         text = '\n'.join(line for _, line in lines) + '\n'
     else:
-        text = prune(lines, use_compiler=not args.by_name)
+        text = prune(lines, use_compiler=not args.by_name, missing=missing)
     text = dedupe_aliases(text)
     if not args.keep_comments:
         text = strip_comments(text)
