@@ -3,7 +3,7 @@
  * G. Oil
  * QOJ 4368
  *
- * rotating sweep line
+ * rotating sweep
  * Date: 2026.10.29
  */
 

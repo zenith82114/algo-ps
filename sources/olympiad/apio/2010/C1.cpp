@@ -3,7 +3,7 @@
  * C. Signaling
  * QOJ 393
  *
- * rotating sweep line
+ * rotating sweep
  * Date: 2026.10.29
  */
 

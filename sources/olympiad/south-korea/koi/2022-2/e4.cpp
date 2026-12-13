@@ -2,7 +2,7 @@
  * 한국정보올림피아드, KOI 2022 2차대회, 초등부 4. 빨강파랑
  * QOJ 23312
  *
- * lazy segment tree, sweep line
+ * lazy segment tree, sweep
  * Date: 2026.11.10
  */
 

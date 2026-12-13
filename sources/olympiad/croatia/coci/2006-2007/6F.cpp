@@ -3,7 +3,7 @@
  * F. PROSTOR
  * QOJ 17580
  *
- * sweep line, 2D Fenwick tree
+ * sweep, 2D Fenwick tree
  * Date: 2026.8.11
  */
 

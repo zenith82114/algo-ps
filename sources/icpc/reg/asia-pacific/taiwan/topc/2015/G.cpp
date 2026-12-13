@@ -3,7 +3,7 @@
  * G. Egg
  * JUNGOL 8401
  *
- * sweep line, segment tree
+ * sweep, segment tree
  * Date: 2026.11.8
  */
 

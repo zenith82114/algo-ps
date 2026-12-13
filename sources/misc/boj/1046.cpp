@@ -2,7 +2,7 @@
  * 그림자
  * BOJ 1046
  *
- * sweep line
+ * sweep
  * Date: 2025.3.15
  */
 

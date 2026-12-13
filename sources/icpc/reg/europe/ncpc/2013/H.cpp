@@ -4,7 +4,7 @@
  * BOJ 9244
  * JUNGOL 15848
  *
- * sweep line, BBST
+ * sweep, BBST
  * Date: 2025.2.1
  */
 

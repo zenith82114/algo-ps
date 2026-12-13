@@ -2,7 +2,7 @@
  * 선분과 삼각형
  * DOJ 76
  *
- * rotating sweep line
+ * rotating sweep
  * Date: 2026.12.7
  */
 

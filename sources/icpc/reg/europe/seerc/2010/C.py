@@ -1,7 +1,9 @@
 """
-# ICPC, Regionals, Europe, Southeastern Europe Regional Contest,
-# SEERC 2010 C. Largest Empty Circle on a Segment
-# BOJ 3726 - geometry, calculus, binary search, sweep line
+# ICPC, Regionals, Europe, Southeastern Europe Regional Contest, SEERC 2010
+# C. Largest Empty Circle on a Segment
+#
+# BOJ 3726
+# geometry, calculus, binary search, sweep
 # Date: 2025.8.30
 """
 

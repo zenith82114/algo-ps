@@ -2,7 +2,7 @@
  * 한국정보올림피아드, KOI 2022 1차대회, 고등부 3. 보급
  * QOJ 23322
  *
- * sweep line, segment tree, greedy
+ * sweep, segment tree, greedy
  * Date: 2026.11.9
  */
 

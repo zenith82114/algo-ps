@@ -3,7 +3,7 @@
  * BOJ 2185
  * JUNGOL 1631
  *
- * sweep line, segment tree
+ * sweep, segment tree
  * Date: 2024.9.2
  */
 

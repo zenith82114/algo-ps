@@ -1,6 +1,9 @@
 /*
- * Polish Olympiad in Informatics, POI 2011/2012, Stage 2 Day 1 B. Cloakroom
- * BOJ 8227 - sweep line, knapsack DP
+ * Polish Olympiad in Informatics, POI 2011/2012, Stage 2 Day 1
+ * B. Cloakroom
+ * BOJ 8227
+ *
+ * sweep, knapsack DP
  * Date: 2025.1.18
  */
 

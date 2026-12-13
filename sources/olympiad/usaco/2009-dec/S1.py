@@ -2,7 +2,7 @@
 # USA Computing Olympiad, USACO December 2009 Contest, Silver 1. Bobsledding
 # BOJ 6009
 #
-# sweep line
+# sweep
 # Date: 2024.8.28
 """
 

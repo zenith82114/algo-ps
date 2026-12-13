@@ -3,7 +3,7 @@
  * E. Meteor Shower
  * BOJ 13329
  *
- * sweep line, BBST
+ * sweep, BBST
  * Date: 2025.1.11
  */
 

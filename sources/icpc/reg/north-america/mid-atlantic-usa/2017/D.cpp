@@ -5,7 +5,7 @@
  * A. Avoiding Airports
  * BOJ 15111
  *
- * DP, sweep line, convex hull trick
+ * DP, sweep, convex hull trick
  * Date: 2026.12.13
  */
 

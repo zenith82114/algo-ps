@@ -1,7 +1,11 @@
 """
-# Petrozavodsk Programming Camp, Winter 2021, Day 5: Almost Retired Dandelion Contest, ICPC Camp Contest 2 G. Remove the Prime
-# Open Cup 2020/2021 Stage 11: Grand Prix of Nizhny Novgorod G. Remove the Prime
-# BOJ 21088 - prime factorization, sweep line
+# Petrozavodsk Programming Camp, Winter 2021, Day 5: Almost Retired Dandelion Contest, ICPC Camp Contest 2
+# G. Remove the Prime
+# Open Cup 2020/2021 Stage 11: Grand Prix of Nizhny Novgorod
+# G. Remove the Prime
+# BOJ 21088
+#
+# prime factorization, sweep
 # Date: 2026.1.31
 """
 

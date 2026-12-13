@@ -3,7 +3,7 @@
  * JUNGOL 2302
  * QOJ 23565
  *
- * Dijkstra's, segment tree, sweep line
+ * Dijkstra's, segment tree, sweep
  * Date: 2026.11.9
  */
 

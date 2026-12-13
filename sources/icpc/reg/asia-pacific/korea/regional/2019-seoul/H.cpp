@@ -3,7 +3,7 @@
  * H. Strike Zone
  * QOJ 10953
  *
- * segment tree (maximum subarray sum monoid), sweep line
+ * segment tree (maximum subarray sum monoid), sweep
  * Date: 2026.11.7
  */
 

@@ -3,7 +3,7 @@
  * I. Intrinsic Interval
  * QOJ 3066
  *
- * lazy segment tree, sweep line
+ * lazy segment tree, sweep
  * Date: 2026.11.9
  */
 

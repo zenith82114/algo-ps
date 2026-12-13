@@ -3,7 +3,7 @@
  * B. Fortune Telling 2
  * QOJ 12777
  *
- * segment tree, sweep line
+ * segment tree, sweep
  * Date: 2026.11.11
  */
 

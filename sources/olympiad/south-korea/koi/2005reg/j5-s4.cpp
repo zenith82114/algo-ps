@@ -2,7 +2,7 @@
  * 한국정보올림피아드, KOI 2005 지역대회, 중등부 5/고등부 4. 화물열차
  * JUNGOL 1393
  *
- * difference array, sweep line
+ * difference array, sweep
  * Date: 2026.5.9
  */
 

@@ -3,7 +3,7 @@
  * A. Circuits
  * QOJ 13085
  *
- * sweep line, lazy segment tree
+ * sweep, lazy segment tree
  * Date: 2026.11.9
  */
 

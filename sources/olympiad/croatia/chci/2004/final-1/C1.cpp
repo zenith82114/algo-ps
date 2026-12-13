@@ -1,6 +1,9 @@
 /*
- * Croatian Highschool Competitions in Informatics, 2004, Final Exam #1 C. mapa
- * BOJ 3225 - segment tree, sweep line
+ * Croatian Highschool Competitions in Informatics, 2004, Final Exam #1
+ * C. mapa
+ * BOJ 3225
+ *
+ * segment tree, sweep
  * Date: 2025.4.13
  */
 

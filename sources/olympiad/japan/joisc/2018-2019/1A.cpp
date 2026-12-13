@@ -3,7 +3,7 @@
  * A. Examination
  * QOJ 62
  *
- * Fenwick tree, sweep line
+ * Fenwick tree, sweep
  * Date: 2026.11.11
  */
 

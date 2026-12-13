@@ -2,7 +2,7 @@
  * 한국정보올림피아드, KOI 2014, 중등부 4. 금광
  * QOJ 23200
  *
- * segment tree (maximum subarray sum monoid), sweep line
+ * segment tree (maximum subarray sum monoid), sweep
  * Date: 2026.11.9
  */
 

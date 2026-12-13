@@ -3,7 +3,7 @@
  * E. North-Western Winds
  * QOJ 19199
  *
- * sweep line, segment tree
+ * sweep, segment tree
  * Date: 2026.11.8
  */
 

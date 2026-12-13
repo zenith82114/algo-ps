@@ -3,7 +3,7 @@
  * B. Selling RNA Strands
  * QOJ 5551
  *
- * trie, Euler tour, sweep line, Fenwick tree
+ * trie, Euler tour, sweep, Fenwick tree
  * Date: 2026.11.9
  */
 

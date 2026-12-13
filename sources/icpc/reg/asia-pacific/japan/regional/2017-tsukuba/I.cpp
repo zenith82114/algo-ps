@@ -4,7 +4,7 @@
  * BOJ 15337
  * JUNGOL 13775
  *
- * greedy, sweep line
+ * greedy, sweep
  * Date: 2022.11.26
  */
 

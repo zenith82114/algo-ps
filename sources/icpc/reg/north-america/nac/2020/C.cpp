@@ -3,7 +3,7 @@
  * C. Bomas
  * QOJ 3163
  *
- * sweep line, BBST, greedy, DP
+ * sweep, BBST, greedy, DP
  * Date: 2026.7.18
  */
 
