@@ -35,7 +35,7 @@ int main() {
         bool ans = true;
 
         for (int PARITY : {0, 1}) {
-            bipartite_graph gph(n*m, n*m);
+            bipartite_matching gph(n*m, n*m);
             chk.reset();
             size_t white = 0;
 

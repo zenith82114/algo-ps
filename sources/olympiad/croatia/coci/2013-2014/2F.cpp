@@ -17,7 +17,7 @@ int main() {
     cin.tie(0)->sync_with_stdio(0);
 
     bitset<501> X, Y;
-    bipartite_graph gph(501, 501);
+    bipartite_matching gph(501, 501);
     int n; cin >> n;
     while (n--) {
         int x, y; cin >> x >> y;

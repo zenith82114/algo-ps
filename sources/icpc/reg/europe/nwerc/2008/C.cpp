@@ -28,7 +28,7 @@ int main() {
         const int vc = gc.size();
         const int vd = gd.size();
 
-        bipartite_graph gph(vc, vd);
+        bipartite_matching gph(vc, vd);
 
         for (int i = 0; i < vc; ++i)
         for (int j = 0; j < vd; ++j) {

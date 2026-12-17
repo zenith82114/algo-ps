@@ -3,16 +3,15 @@
 #include<utility>
 #include<vector>
 
-struct bipartite_graph {
+struct bipartite_matching {
     const int INF = 1e9;
 
     int nL, nR;
     std::vector<std::vector<int>> adj;
     std::vector<int> mateL, mateR, level;
 
-    bipartite_graph(int nL, int nR) :
-        nL(nL), nR(nR), adj(nL),
-        mateL(nL, -1), mateR(nR, -1), level(nL) {}
+    bipartite_matching(int nL, int nR)
+      : nL(nL), nR(nR), adj(nL), mateL(nL, -1), mateR(nR, -1), level(nL) {}
 
     void add_edge(int x, int y) {
         adj[x].push_back(y);
@@ -67,5 +66,37 @@ struct bipartite_graph {
             if (mateL[x] != -1) matching.emplace_back(x, mateL[x]);
         }
         return matching;
+    }
+};
+
+struct incremental_bipartite_matching {
+    int nL, nR;
+    std::vector<std::vector<int>> adj;
+    std::vector<int> mateL, mateR, vis;
+    int clk;
+
+    incremental_bipartite_matching(int nL, int nR)
+      : nL(nL), nR(nR), adj(nL), mateL(nL, -1), mateR(nR, -1),
+        vis(nL, 0), clk(0) {}
+
+    void add_edge(int x, int y) {
+        adj[x].push_back(y);
+    }
+
+    bool augment(int x) {
+        vis[x] = clk;
+        for (int y : adj[x]) {
+            int z = mateR[y];
+            if (z == -1 || (vis[z] != clk && augment(z))) {
+                mateL[x] = y; mateR[y] = x;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    bool match(int x) {
+        if (mateL[x] != -1) return false;
+        ++clk; return augment(x);
     }
 };
