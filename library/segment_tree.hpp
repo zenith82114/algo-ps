@@ -3,6 +3,7 @@
 #include<algorithm>
 #include<cassert>
 #include<functional>
+#include<optional>
 #include<type_traits>
 #include<vector>
 
@@ -120,6 +121,24 @@ struct segment_tree {
         return i + 1 - N;
     }
 };
+
+// Makes a semigroup `(S, op)` into a monoid by adding an identity element `nullopt`.
+// Useful when `op` has no natural identity.
+template <class S, auto op>
+struct adjoin_identity {
+    using T = std::optional<S>;
+    static T op_(T a, T b) {
+        if (!a) return b;
+        if (!b) return a;
+        return op(*a, *b);
+    }
+    static T e_() { return std::nullopt; }
+};
+
+// `(S, op)` is a semigroup; elements are stored as `std::optional<S>`, with `nullopt` as the identity.
+template <class S, auto op>
+using semigroup_segment_tree =
+    segment_tree<std::optional<S>, adjoin_identity<S, op>::op_, adjoin_identity<S, op>::e_>;
 
 // `F` is a set of maps `f : S -> S`.
 // `Map(f, x)` returns `f(x)`.
@@ -298,3 +317,17 @@ struct lazy_segment_tree {
         }
     }
 };
+
+// Extends `Map` to `std::optional<S>` so that every map fixes `nullopt`.
+template <class S, class F, auto Map>
+struct lift_map {
+    using T = std::optional<S>;
+    static T map_(F f, T x) { return x ? T(Map(f, *x)) : x; }
+};
+
+// `(S, op)` is a semigroup; elements are stored as `std::optional<S>`, with `nullopt` as the identity.
+// `F`, `Map`, `Compose` and `Id` are as in `lazy_segment_tree`, with `Map` acting on `S`.
+template <class S, auto op, class F, auto Map, auto Compose, auto Id>
+using semigroup_lazy_segment_tree =
+    lazy_segment_tree<std::optional<S>, adjoin_identity<S, op>::op_, adjoin_identity<S, op>::e_,
+                      F, lift_map<S, F, Map>::map_, Compose, Id>;
