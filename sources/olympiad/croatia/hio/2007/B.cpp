@@ -48,7 +48,7 @@ int main() {
     auto lca = [&](int x, int y) {
         int l = itime[x], r = itime[y];
         if (l > r) swap(l, r);
-        return rmq.get_min(l, r).second;
+        return rmq.get(l, r).second;
     };
 
     auto is_anc = [&](int p, int x) {

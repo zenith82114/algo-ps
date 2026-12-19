@@ -52,7 +52,7 @@ int main() {
         if (eti[x] > eti[y]) swap(x, y);
         if (eto[y] <= eto[x]) que.emplace_back(eti[x], eti[y], 0, i);
         else {
-            int lca = rmq.get_min(eto[x], eti[y]).second;
+            int lca = rmq.get(eto[x], eti[y]).second;
             que.emplace_back(eto[x], eti[y], lca, i);
         }
     }

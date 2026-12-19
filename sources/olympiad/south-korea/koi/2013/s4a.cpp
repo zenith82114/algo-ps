@@ -38,7 +38,7 @@ int main() {
 
         auto dnc = [&](auto self, int& id, int l, int r, int y_prev) -> void {
             int u = id++;
-            auto [y_min, k] = rmq.get_min(l, r);
+            auto [y_min, k] = rmq.get(l, r);
             val[u] = (ll)(y_min - y_prev) * (X[r] - X[l-1]);
 
             sz[u] = 1;

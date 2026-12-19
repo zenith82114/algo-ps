@@ -58,7 +58,7 @@ int main() {
     auto lca = [&](int x, int y) {
         int l = eti[x], r = eti[y];
         if (l > r) swap(l, r);
-        return rmq.get_min(l, r).second;
+        return rmq.get(l, r).second;
     };
 
     for (auto& q : que) q.w = lca(q.x, q.y);

@@ -260,7 +260,7 @@ std::vector<std::tuple<int, int, int>> enumerate_runs(const std::string& s) {
         if (i == j) return n - i;
         int x = isa[i], y = isa[j];
         if (x > y) std::swap(x, y);
-        return rmq_lcp.get_min(x+1, y);
+        return rmq_lcp.get(x+1, y);
     };
 
     std::string s_rev(s); std::reverse(s_rev.begin(), s_rev.end());
@@ -274,7 +274,7 @@ std::vector<std::tuple<int, int, int>> enumerate_runs(const std::string& s) {
         if (i == j) return i+1;
         int x = isa_rev[n-1 - i], y = isa_rev[n-1 - j];
         if (x > y) std::swap(x, y);
-        return rmq_lcp_rev.get_min(x+1, y);
+        return rmq_lcp_rev.get(x+1, y);
     };
 
     std::vector<int> st, nxt(n);

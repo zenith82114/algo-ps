@@ -40,7 +40,7 @@ int main() {
     }());
 
     auto dnc = [&](auto self, int l, int r, int y_prev) -> pair<double, ll> {
-        auto [y_min, k] = rmq.get_min(l, r);
+        auto [y_min, k] = rmq.get(l, r);
         int holes = psum[r] - (l? psum[l-1] : 0);
         if (!holes) return make_pair(0., 0);
 

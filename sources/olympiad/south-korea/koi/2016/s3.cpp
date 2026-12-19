@@ -44,7 +44,7 @@ int main() {
     auto lca = [&](int x, int y) {
         int l = t_in[x], r = t_in[y];
         if (l > r) swap(l, r);
-        return rmq.get_min(l, r).second;
+        return rmq.get(l, r).second;
     };
 
     while (q--) {

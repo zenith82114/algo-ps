@@ -33,7 +33,7 @@ struct tree {
     int lca(int x, int y) {
         int l = ord[x], r = ord[y];
         if (l > r) swap(l, r);
-        return rmq.get_min(l, r).second;
+        return rmq.get(l, r).second;
     }
 };
 

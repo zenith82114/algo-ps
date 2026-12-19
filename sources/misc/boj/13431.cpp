@@ -68,7 +68,7 @@ int main() {
     auto dist = [&](int x, int y) {
         int l = ord[x], r = ord[y];
         if (l > r) swap(l, r);
-        int lca = rmq.get_min(l, r).second;
+        int lca = rmq.get(l, r).second;
         return dep[x] + dep[y] - 2*dep[lca];
     };
 
