@@ -194,12 +194,14 @@ std::vector<int> manacher(const std::string& s) {
 }
 
 // The `i`-th `(0 <= i < |s|)` lex-smallest suffix is the one starting at `sa[i]`.
-std::vector<int> suffix_array(const std::string& s) {
+template <std::ranges::random_access_range S>
+std::vector<int> suffix_array(const S& s) {
     const int n = s.size();
+    const int m = *max_element(s.begin(), s.end());
 
-    std::vector<int> rnk(2*n), cnt(std::max(n+1, 128));
+    std::vector<int> rnk(2*n), cnt(std::max(n+1, m+1));
     for (int i = 0; i < n; ++i) cnt[s[i]] = 1;
-    for (int i = 1; i < 128; ++i) cnt[i] += cnt[i-1];
+    for (int i = 1; i <= m; ++i) cnt[i] += cnt[i-1];
     for (int i = 0; i < n; ++i) rnk[i] = cnt[s[i]];
     cnt.resize(n+1);
 
@@ -234,7 +236,8 @@ std::vector<int> suffix_array(const std::string& s) {
 }
 
 // `lcp[i] (1 <= i < |s|)` is the length of longest common prefix between `(i-1)`-th and `i`-th lex-smallest suffixes.
-std::vector<int> lcp_array(const std::string& s, const std::vector<int>& sa, const std::vector<int>& isa) {
+template <std::ranges::random_access_range S>
+std::vector<int> lcp_array(const S& s, const std::vector<int>& sa, const std::vector<int>& isa) {
     int n = s.size();
     std::vector<int> lcp(n);
     for (int k = 0, i = 0; i < n; ++i) if (isa[i]) {
