@@ -122,7 +122,7 @@ int ccw(vec2<T> a, vec2<T> b) {
 }
 
 // Orientation of a -> b -> c: 1 if CCW, -1 if CW, 0 if collinear.
-// Exact for integers; use `geometry_detail::exact_sgn(cross(a, b, c))` for FP without tolerance.
+// Exact for integers; use `ccw_exact` for FP without tolerance.
 // For FP, geo_eps is a distance: collinear if the smallest height of triangle abc
 // (the one onto its longest side) is within geo_eps, regardless of side lengths.
 // Invariant under permuting a, b, c (up to sign).
@@ -133,6 +133,12 @@ int ccw(vec2<T> a, vec2<T> b, vec2<T> c) {
         double l = std::max({(b - a).l2norm(), (c - a).l2norm(), (c - b).l2norm()});
         return l == 0 ? 0 : sgn(cross(a, b, c) / l);
     }
+}
+
+// Same as above, without tolerance even for FP (orientation as computed).
+template <class T>
+constexpr int ccw_exact(vec2<T> a, vec2<T> b, vec2<T> c) {
+    return geometry_detail::exact_sgn(cross(a, b, c));
 }
 
 template <class T>
@@ -158,7 +164,7 @@ namespace geometry_detail {
 template <bool exact, class T>
 bool segments_intersect(vec2<T> a, vec2<T> b, vec2<T> c, vec2<T> d, bool open) {
     auto orient = [](vec2<T> p, vec2<T> q, vec2<T> r) {
-        if constexpr (exact) return exact_sgn(cross(p, q, r));
+        if constexpr (exact) return ccw_exact(p, q, r);
         else return ccw(p, q, r);
     };
     int abc = orient(a, b, c), abd = orient(a, b, d);
@@ -360,57 +366,113 @@ std::vector<vec2<T>> convex_hull(std::vector<vec2<T>> points) {
     return hull;
 }
 
-// Returns +1 if `a` lies strictly inside `hull`, 0 if on its boundary, or -1 if strictly outside.
-// `hull` is a strictly convex polygon in CCW order with no duplicate or collinear vertices.
+// Checks whether `p` lies on closed[open] segment `ab`.
+template <class T>
+bool on_segment(vec2<T> p, vec2<T> a, vec2<T> b, bool open = false) {
+    if (ccw_exact(a, b, p) != 0) return false;
+    if ((a - p).dot(b - p) < 0) return true;
+    return !open && (p == a || p == b);
+}
+
+// Returns +1 if `a` lies strictly inside `P`, 0 if on its boundary, or -1 if strictly outside.
+// `P` is a strictly convex polygon in CCW order with no duplicate or collinear vertices.
 // Fewer than 3 vertices are treated as a point or segment.
 // Exact for integers; no geo_eps tolerance for FP: orientation is as computed.
 // O(log n).
 template <class T>
-int inside_convex(const std::vector<vec2<T>>& hull, vec2<T> a) {
-    int n = hull.size();
-    if (n < 3) return n && intersects_exact(hull[0], hull[n-1], a, a) ? 0 : -1;
-    auto orient = [](vec2<T> p, vec2<T> q, vec2<T> r) { return geometry_detail::exact_sgn(cross(p, q, r)); };
-    int l = orient(hull[0], hull[1], a), r = orient(hull[0], hull[n-1], a);
-    if (l < 0 || r > 0) return -1;  // outside the wedge at hull[0]
-    int lo = 1, hi = n-1;           // orient(hull[0], hull[lo], a) >= 0 > orient(hull[0], hull[hi], a)
+int inside_convex(const std::vector<vec2<T>>& P, vec2<T> a) {
+    int n = P.size();
+    if (n < 3) return n && intersects_exact(P[0], P[n-1], a, a) ? 0 : -1;
+    int l = ccw_exact(P[0], P[1], a), r = ccw_exact(P[0], P[n-1], a);
+    if (l < 0 || r > 0) return -1;  // outside the wedge at P[0]
+    int lo = 1, hi = n-1;           // ccw_exact(P[0], P[lo], a) >= 0 > ccw_exact(P[0], P[hi], a)
     while (lo+1 < hi) {
         int mid = (lo + hi)/2;
-        (orient(hull[0], hull[mid], a) >= 0 ? lo : hi) = mid;
+        (ccw_exact(P[0], P[mid], a) >= 0 ? lo : hi) = mid;
     }
-    int s = orient(hull[lo], hull[lo+1], a);
+    int s = ccw_exact(P[lo], P[lo+1], a);
     if (s < 0) return -1;
     if (s == 0) return 0;
-    if ((lo == 1 && l == 0) || (lo == n-2 && r == 0)) return 0;  // on edge hull[0]hull[1] or hull[n-1]hull[0]
+    if ((lo == 1 && l == 0) || (lo == n-2 && r == 0)) return 0;  // on edge P[0]P[1] or P[n-1]P[0]
     return +1;
 }
 
-// Checks whether closed segment `ab` intersects with proper interior of `hull`.
-// `hull` is a convex polygon in CCW order with no duplicate vertices.
+// Returns +1 if `a` lies strictly inside `P`, 0 if on its boundary, or -1 if strictly outside.
+// `P` is a simple polygon with no duplicate vertices.
+// Fewer than 3 vertices are treated as a point or segment.
+// Exact for integers; no geo_eps tolerance for FP: orientation is as computed.
+// O(n).
 template <class T>
-bool intersects(const std::vector<vec2<T>>& hull, vec2<T> a, vec2<T> b) {
-    size_t n = hull.size();
-    for (size_t i = 0; i < n; ++i) {
-        if (ccw(hull[i], hull[(i+1)%n], a) <= 0 &&
-            ccw(hull[i], hull[(i+1)%n], b) <= 0) return false;
+int inside_nonconvex(const std::vector<vec2<T>>& P, vec2<T> a) {
+    int n = P.size();
+    bool in = false;
+    for (int i = 0; i < n; ++i) {
+        vec2<T> p = P[i], q = P[(i+1)%n];
+        if (on_segment(a, p, q)) return 0;
+        // Half-open in y, so that a vertex on the ray is counted consistently and horizontal edges never.
+        bool up = q.y > a.y;
+        if ((p.y > a.y) != up && ccw_exact(a, p, q) == (up ? 1 : -1)) in = !in;
     }
-    if (std::all_of(hull.begin(), hull.end(),
-        [&](vec2<T> h) { return ccw(a, b, h) >= 0; })) return false;
-    if (std::all_of(hull.begin(), hull.end(),
-        [&](vec2<T> h) { return ccw(a, b, h) <= 0; })) return false;
+    return in ? +1 : -1;
+}
+
+// Checks whether closed segment `ab` is entirely within `P`, including its boundary.
+// `P` is a simple polygon in CCW order with no duplicate or collinear vertices.
+// Fewer than 3 vertices are treated as a point or segment.
+// Exact for integers; no geo_eps tolerance for FP: orientation is as computed,
+// do not rely on cases where `ab` touches the boundary under FP.
+// O(n).
+template <class T>
+bool inside_nonconvex(const std::vector<vec2<T>>& P, vec2<T> a, vec2<T> b) {
+    int n = P.size();
+    if (inside_nonconvex(P, a) < 0) return false;
+    if (n < 3) return inside_nonconvex(P, b) >= 0;
+
+    for (int i = 0; i < n; ++i) {
+        vec2<T> p = P[i], q = P[(i+1)%n], r = P[(i+2)%n];
+        int pqa = ccw_exact(p, q, a), pqb = ccw_exact(p, q, b);
+        // ab meets pq strictly between p and q
+        if (ccw_exact(a, b, p) * ccw_exact(a, b, q) < 0 && pqa * pqb <= 0 && (pqa < 0 || pqb < 0)) return false;
+        // ab passes through or ends at q:
+        // both qa and qb must lie in the closed interior angle at q
+        if (on_segment(q, a, b)) {
+            int qra = ccw_exact(q, r, a), qrb = ccw_exact(q, r, b);
+            auto in_angle = [&](int s, int t) {
+                return ccw_exact(p, q, r) >= 0 ? s >= 0 && t >= 0 : s >= 0 || t >= 0;
+            };
+            if (!in_angle(pqa, qra) || !in_angle(pqb, qrb)) return false;  // trivially true for a == q or b == q
+        }
+    }
     return true;
 }
 
-// Returns the indices of two tangent vertices from `a` onto `hull`.
-// `hull` is a convex polygon in CCW order with no duplicate or collinear vertices,
-// and `a` is strictly outside `hull`.
+// Checks whether closed segment `ab` intersects with proper interior of `P`.
+// `P` is a convex polygon in CCW order with no duplicate vertices.
+template <class T>
+bool intersects(const std::vector<vec2<T>>& P, vec2<T> a, vec2<T> b) {
+    size_t n = P.size();
+    for (size_t i = 0; i < n; ++i) {
+        if (ccw(P[i], P[(i+1)%n], a) <= 0 &&
+            ccw(P[i], P[(i+1)%n], b) <= 0) return false;
+    }
+    if (std::all_of(P.begin(), P.end(),
+        [&](vec2<T> p) { return ccw(a, b, p) >= 0; })) return false;
+    if (std::all_of(P.begin(), P.end(),
+        [&](vec2<T> p) { return ccw(a, b, p) <= 0; })) return false;
+    return true;
+}
+
+// Returns the indices of two tangent vertices from `a` onto `P`.
+// `P` is a convex polygon in CCW order with no duplicate or collinear vertices,
+// and `a` is strictly outside `P`.
 // If a tangent line contains an edge, the vertex closest to `a` is selected.
 // O(log n).
 template <class T>
-std::pair<int, int> convex_tangent_vertices(const std::vector<vec2<T>>& hull, vec2<T> a) {
-    int n = hull.size();
+std::pair<int, int> convex_tangent_vertices(const std::vector<vec2<T>>& P, vec2<T> a) {
+    int n = P.size();
     assert(n > 2);
-    auto D = [&](int i) { return ccw(a, hull[i], hull[(i+1)%n]); };
-    auto S = [&](int i) { return ccw(a, hull[0], hull[i]); };
+    auto D = [&](int i) { return ccw(a, P[i], P[(i+1)%n]); };
+    auto S = [&](int i) { return ccw(a, P[0], P[i]); };
     auto search = [](int lo, int hi, auto pred) {   // pred: true->false on (lo, hi)
         while (lo+1 < hi) {
             int mid = (lo + hi)/2;
@@ -423,16 +485,16 @@ std::pair<int, int> convex_tangent_vertices(const std::vector<vec2<T>>& hull, ve
     auto tangent = [&](int l, int r, int s) {
         int u = search(l-1, r-1, [&](int i) { return s*D(i) > 0; });
         if (D(u) != 0) return u;
-        return (a - hull[u]).dot(hull[u+1] - hull[u]) < 0 ? u : u+1;
+        return (a - P[u]).dot(P[u+1] - P[u]) < 0 ? u : u+1;
     };
 
     int s1 = S(1), s2 = S(n-1);
-    if (s1 && s1 == -s2) {  // hull[0] is in the back (s1 > 0) or front (s1 < 0)
+    if (s1 && s1 == -s2) {  // P[0] is in the back (s1 > 0) or front (s1 < 0)
         int m = search(1, n-1, [&](int i) { return s1*S(i) > 0; });
         return {tangent(0, m, s1), tangent(m-1, n, -s1)};
     }
-    int s = s1 ? s1 : s2;   // hull[0] is a tangent point
-    int t = !s1 ? (s < 0) : !s2 ? (s > 0 ? n-1 : 0) : 0;   // tie-break on a tangent edge at hull[0]
+    int s = s1 ? s1 : s2;   // P[0] is a tangent point
+    int t = !s1 ? (s < 0) : !s2 ? (s > 0 ? n-1 : 0) : 0;   // tie-break on a tangent edge at P[0]
     return {t, tangent(!s1, n - !s2, s)};
 }
 
@@ -498,28 +560,25 @@ std::pair<vec2<T>, vec2<T>> closest_pair(std::vector<vec2<T>> points) {
 template <class T>
 std::pair<vec2<T>, vec2<T>> farthest_pair(const std::vector<vec2<T>>& points) {
     assert(points.size() >= 2);
-    auto hull = convex_hull(points);
-    int n = hull.size();
-    if (n == 1) return {hull[0], hull[0]};
+    auto H = convex_hull(points);
+    int n = H.size();
+    if (n == 1) return {H[0], H[0]};
 
-    auto md = l2dist_squared(hull[0], hull[1]);
-    std::pair<vec2<T>, vec2<T>> res(hull[0], hull[1]);
+    auto md = l2dist_squared(H[0], H[1]);
+    std::pair<vec2<T>, vec2<T>> res(H[0], H[1]);
 
     auto update = [&](int i, int j) {
-        auto d = l2dist_squared(hull[i], hull[j]);
+        auto d = l2dist_squared(H[i], H[j]);
         if (md < d) {
             md = d;
-            res = {hull[i], hull[j]};
+            res = {H[i], H[j]};
         }
     };
 
-    // Twice the signed distance of hull[k] from the line of edge i, times |edge i|.
-    // At k = i+2 this is exactly convex_hull's own orientation test,
-    // so near-collinear hull vertices (kept by the exact hull for FP) cannot stall j.
-    auto height = [&](int i, int k) { return cross(hull[i], hull[(i+1)%n], hull[k]); };
+    auto f = [&](int i, int k) { return cross(H[i], H[(i+1)%n], H[k]); };
 
     for (int i = 0, j = 1; i < n; ++i) {
-        while (height(i, (j+1)%n) > height(i, j)) j = (j+1)%n;
+        while (f(i, (j+1)%n) > f(i, j)) j = (j+1)%n;
         update(i, j);
         update((i+1)%n, j);
     }
