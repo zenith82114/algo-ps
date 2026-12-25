@@ -248,6 +248,52 @@ std::vector<int> lcp_array(const S& s, const std::vector<int>& sa, const std::ve
     return lcp;
 }
 
+template <int ALPHABET>
+struct suffix_automaton {
+    std::vector<std::array<int, ALPHABET>> nxt;
+    std::vector<int> len, slink;
+    int last;
+
+    suffix_automaton() {
+        add_node(0);
+        last = 0;
+    }
+
+    // `0 <= c < ALPHABET`
+    void append(int c) {
+        int cur = add_node(len[last] + 1);
+        int x = last;
+        while (x != -1 && nxt[x][c] == -1) {
+            nxt[x][c] = cur;
+            x = slink[x];
+        }
+        if (x == -1) slink[cur] = 0;
+        else {
+            int y = nxt[x][c];
+            if (len[y] == len[x] + 1) slink[cur] = y;
+            else {
+                int cy = add_node(len[x] + 1);
+                nxt[cy] = nxt[y];
+                slink[cy] = slink[y];
+                slink[y] = slink[cur] = cy;
+                while (x != -1 && nxt[x][c] == y) {
+                    nxt[x][c] = cy;
+                    x = slink[x];
+                }
+            }
+        }
+        last = cur;
+    }
+
+private:
+    int add_node(int l) {
+        nxt.emplace_back(); nxt.back().fill(-1);
+        len.push_back(l);
+        slink.push_back(-1);
+        return nxt.size()-1;
+    }
+};
+
 // Returns distinct runs `(p, l, r)` in lex order:
 // `[l, r) (0 <= l < r <= |s|)` is a maximal open interval that has period `p` and `r - l >= 2p`.
 std::vector<std::tuple<int, int, int>> enumerate_runs(const std::string& s) {
