@@ -434,6 +434,7 @@ Polynomial Division: [hyperbolic](https://hyperbolic.tistory.com/4) / [cubelover
 ## Hungarian, Dual Linear Program
 
   - [x] BOJ 14216. 할 일 정하기 2
+  - [x] 신촌지역 대학생 프로그래밍 대회 동아리 연합 여름 대회 (SUAPC 2020) Div. 1 D. 가뭄(Large)
   - [x] BOJ 1281. 보석상
   - [x] Petrozavodsk Programming Camp Summer 2017 Day 2: UniBuc Contest A. Balance
   - [x] JAG Practice Contest for ACM-ICPC Asia Regional 2015 J. Longest Shortest Path
