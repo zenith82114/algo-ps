@@ -500,11 +500,11 @@ Polynomial Division: [hyperbolic](https://hyperbolic.tistory.com/4) / [cubelover
   - [x] COCI 2010/2011 Contest #6 F. VODA
   - [ ] 신촌지역 대학생 프로그래밍 대회 동아리 연합 여름 대회 (SUAPC 2020) Div. 1 B. 꿀벌
 
-## Mertens Trick
+## Mertens Function
 
   - [ ] 2018 서울대학교 프로그래밍 경시대회 Division 1 F. 피타고라스 쌍
   - [ ] 광주과학기술원 HOLICS 알고리즘 대회 2018 D. 정수론과 응용: 레시테이션
-  - [ ] 제1회 키파컵 E. Easy Problem
+  - [x] 제1회 키파컵 E. Easy Problem
 
 ## Network Flow Optimization with Data Structures
 
