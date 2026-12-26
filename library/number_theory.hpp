@@ -12,6 +12,7 @@ template <class T> struct _wider;
 template<> struct _wider<int> { using type = long long; };
 template<> struct _wider<long long> { using type = __int128; };
 
+// Returns the largest integer `y` such that `y^2 <= x`.
 long long isqrt(long long x) {
     assert(x >= 0);
     long long r = (long long)sqrtl((long double)x);
@@ -283,6 +284,21 @@ std::vector<int> mobius_function(int n) {
 // Returns the Euler's totient function values up to n (inclusive).
 std::vector<int> totient_function(int n) {
     return linear_sieve<SIEVE_PHI>(n).phi;
+}
+
+// Computes `\mu(n)` via `O(\sqrt{n})` factorization.
+int mu_naive(int n) {
+    if (n == 1) return 1;
+    int res = 1;
+    for (int p = 2; p*p <= n; ++p) {
+        if (n%p == 0) {
+            n /= p;
+            if (n%p == 0) return 0;
+            res = -res;
+        }
+    }
+    if (n > 1) res = -res;
+    return res;
 }
 
 // Computes `\phi(n)` via `O(\sqrt{n})` factorization.
