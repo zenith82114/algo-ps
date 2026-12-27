@@ -9,6 +9,7 @@
 
 namespace convolution_detail {
 constexpr size_t NAIVE_THRESHOLD = 32;  // naive when min(|f|, |g|) <= this
+constexpr int MIN_NTT_RANK = 20;        // NTT only when 2^this divides MOD - 1
 
 template <class T>
 std::vector<T> naive(const std::vector<T>& f, const std::vector<T>& g) {
@@ -28,8 +29,10 @@ inline std::vector<long long> convolve_mod(const std::vector<long long>& f, cons
 
 // Modulo a compile-time prime `MOD`, e.g. `convolve(a, b)` or `convolve<11>(a, b)`.
 // Uses NTT when `G` is a quadratic non-residue of `MOD` (true for a primitive root)
-// and `MOD` - 1 has enough factors of 2 for the transform size;
+// and `MOD` - 1 is divisible by 2^MIN_NTT_RANK;
 // otherwise (non-NTT-friendly MOD, e.g. 1e9+7) falls back to `convolve_mod`.
+// The choice is made at compile time so that bundle.py can drop the unused path.
+// With NTT, the result size rounded up to a power of two must divide `MOD` - 1 (asserted).
 template <int G = 3, unsigned MOD>
 std::vector<modint<MOD>> convolve(std::vector<modint<MOD>> f, std::vector<modint<MOD>> g) {
     using namespace convolution_detail;
@@ -39,27 +42,26 @@ std::vector<modint<MOD>> convolve(std::vector<modint<MOD>> f, std::vector<modint
     if (std::min(f.size(), g.size()) <= NAIVE_THRESHOLD) return naive(f, g);
 
     const size_t sz = next_pow2(n);
-    constexpr bool ntt_ok = MOD > 2 && mint(G).pow((MOD - 1) / 2) == MOD - 1;
+    constexpr bool ntt_ok = MOD > 2 && __builtin_ctz(MOD - 1) >= MIN_NTT_RANK
+        && mint(G).pow((MOD - 1) / 2) == MOD - 1;
     if constexpr (ntt_ok) {
-        if (sz <= (size_t(1) << __builtin_ctz(MOD - 1))) {
-            f.resize(sz), g.resize(sz);
-            ntt<MOD, G>::transform(f, false), ntt<MOD, G>::transform(g, false);
-            for (size_t i = 0; i < sz; ++i) f[i] *= g[i];
-            ntt<MOD, G>::transform(f, true);
-            f.resize(n);
-            return f;
-        }
+        f.resize(sz), g.resize(sz);
+        ntt<MOD, G>::transform(f, false), ntt<MOD, G>::transform(g, false);
+        for (size_t i = 0; i < sz; ++i) f[i] *= g[i];
+        ntt<MOD, G>::transform(f, true);
+        f.resize(n);
+        return f;
+    } else {
+        auto to_ll = [](const std::vector<mint>& v) {
+            std::vector<long long> w(v.size());
+            for (size_t i = 0; i < v.size(); ++i) w[i] = v[i].val;
+            return w;
+        };
+        const auto h_ll = convolve_mod(to_ll(f), to_ll(g), MOD);
+        std::vector<mint> h(n);
+        for (size_t i = 0; i < n; ++i) h[i].val = int(h_ll[i]);
+        return h;
     }
-
-    auto to_ll = [](const std::vector<mint>& v) {
-        std::vector<long long> w(v.size());
-        for (size_t i = 0; i < v.size(); ++i) w[i] = v[i].val;
-        return w;
-    };
-    const auto h_ll = convolve_mod(to_ll(f), to_ll(g), MOD);
-    std::vector<mint> h(n);
-    for (size_t i = 0; i < n; ++i) h[i].val = int(h_ll[i]);
-    return h;
 }
 
 // Over the integers, via FFT.
