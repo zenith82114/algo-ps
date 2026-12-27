@@ -74,7 +74,7 @@ std::pair<std::vector<T>, std::vector<T>> poly_div(const std::vector<T>& f, cons
     return std::make_pair(q, r);
 }
 
-// Evaluates `f[w^0] .. f[w^(m-1)]`.
+// Evaluates `f(w^0) .. f(w^(m-1))`.
 template <class T>
 std::vector<T> chirp_z_transform(const std::vector<T>& f, T w, int m) {
     const int n = f.size();
@@ -98,6 +98,29 @@ std::vector<T> chirp_z_transform(const std::vector<T>& f, T w, int m) {
     auto c = convolve(a, b);
     std::vector<T> g(m);
     for (int i = 0; i < m; ++i) g[i] = c[n-1 + i] / b[i];
+    return g;
+}
+
+// Returns `g` such that `f(x + c) = g(x)`.
+template <class T>
+std::vector<T> taylor_shift(const std::vector<T>& f, T c) {
+    const int n = f.size();
+    std::vector<T> fact(n), ifact(n);
+    fact[0] = 1;
+    for (int i = 1; i < n; ++i) fact[i] = i * fact[i-1];
+    ifact[n-1] = fact[n-1].inv();
+    for (int i = n-1; i > 0; --i) ifact[i-1] = i * ifact[i];
+
+    std::vector<T> A(n), B(n);
+    T cpow(1);
+    for (int i = 0; i < n; ++i) {
+        A[i] = fact[n-1-i] * f[n-1-i];
+        B[i] = cpow * ifact[i];
+        cpow *= c;
+    }
+    std::vector<T> C = convolve(A, B);
+    std::vector<T> g(n);
+    for (int i = 0; i < n; ++i) g[i] = ifact[i] * C[n-1-i];
     return g;
 }
 
