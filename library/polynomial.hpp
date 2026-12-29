@@ -1,7 +1,9 @@
 #pragma once
 #include<algorithm>
 #include<cassert>
+#include<chrono>
 #include<limits>
+#include<random>
 #include<utility>
 #include<vector>
 #include"convolution.hpp"
@@ -47,16 +49,17 @@ void trim(std::vector<T>& f, size_t sz = std::numeric_limits<size_t>::max()) {
 } // namespace polynomial_detail
 
 // Returns q, r such that f(x) = g(x)q(x) + r(x) and deg(r) < deg(g).
-// f and g must not be empty or contain trailing zeros.
+// g must not be empty or contain trailing zeros.
+// f may be empty but must not contain trailing zeros.
 // Trailing zeros in q and r are removed (empty if constantly zero).
 template <class T>
 std::pair<std::vector<T>, std::vector<T>> poly_div(const std::vector<T>& f, const std::vector<T>& g) {
     using namespace polynomial_detail;
-    assert(!f.empty() && !g.empty());
-    assert(f.back() != 0 && g.back() != 0);
+    assert(!g.empty() && g.back() != 0);
+    assert(f.empty() || f.back() != 0);
 
     size_t n = f.size(), m = g.size();
-    if (n < m) return std::make_pair(std::vector<T>(), f);
+    if (n < m) return {{}, f};
 
     std::vector<T> fR(f), gR(g);
     std::reverse(fR.begin(), fR.end()); trim(fR);
@@ -71,7 +74,76 @@ std::pair<std::vector<T>, std::vector<T>> poly_div(const std::vector<T>& f, cons
     for (size_t i = 0; i < m - 1; ++i) r[i] = f[i] - gq[i];
     trim(r);
 
-    return std::make_pair(q, r);
+    return {q, r};
+}
+
+template <class T>
+std::vector<T> poly_pow_mod(std::vector<T> f, long long e, const std::vector<T>& g) {
+    std::vector<T> h {1};
+    for (; e > 0; e /= 2) {
+        if (e & 1) h = poly_div(convolve(h, f), g).second;
+        f = poly_div(convolve(f, f), g).second;
+    }
+    return h;
+}
+
+// Plain Euclidean method; quadratic worst-case bound.
+template <class T>
+std::vector<T> poly_gcd(std::vector<T> f, std::vector<T> g) {
+    while (!g.empty()) {
+        auto r = poly_div(f, g).second;
+        f = g; g = r;
+    }
+    for (T& a : f) a /= f.back();
+    return f;
+}
+
+namespace polynomial_detail {
+template <class T>
+void split(std::vector<T> g, std::vector<T>& roots) {
+    size_t d = g.size();
+    assert(d > 0);
+    if (d == 1) return;
+    if (d == 2) {
+        roots.push_back(-g[0] / g[1]);
+        return;
+    }
+
+    static std::mt19937_64 rng(std::chrono::steady_clock::now().time_since_epoch().count());
+    static long long p = T::mod();
+    std::uniform_int_distribution<long long> dist(0, p-1);
+    while (true) {
+        std::vector<T> h(d-1);
+        for (size_t i = 0; i < d-1; ++i) h[i] = dist(rng);
+        trim(h);
+        auto u = poly_pow_mod(h, (p-1)/2, g);
+        if (u.empty()) u.emplace_back(0);
+        u[0] -= 1; trim(u);
+        auto g1 = poly_gcd(g, u);
+        if (g1.size() == 1 || g1.size() == d) continue;
+        auto g2 = poly_div(g, g1).first;
+        polynomial_detail::split(g1, roots);
+        polynomial_detail::split(g2, roots);
+        return;
+    }
+}
+} // namespace polynomial_detail
+
+// Returns the distinct roots of `f`.
+// `p` = `T::mod()` must be an odd prime.
+// Cantor-Zassenhaus; expected `O(n^2 + n log^2 n log p)` due to naive poly-GCD.
+template <class T>
+std::vector<T> roots_mod_prime(std::vector<T> f) {
+    if (f.size() == 1) return {};
+
+    auto g = poly_pow_mod({0, 1}, T::mod(), f);
+    if (g.size() < 2) g.resize(2);
+    g[1] -= 1; polynomial_detail::trim(g);
+    g = poly_gcd(f, g);
+
+    std::vector<T> roots;
+    polynomial_detail::split(g, roots);
+    return roots;
 }
 
 // Evaluates `f(w^0) .. f(w^(m-1))`.
