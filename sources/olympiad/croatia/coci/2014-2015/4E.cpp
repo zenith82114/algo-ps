@@ -3,7 +3,7 @@
  * E. SABOR
  * QOJ 16378
  *
- * ad-hoc, graph theory
+ * ad hoc, greedy
  * Date: 2026.9.9
  */
 

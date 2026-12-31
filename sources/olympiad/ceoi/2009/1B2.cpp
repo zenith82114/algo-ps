@@ -3,7 +3,7 @@
  * BOJ 3319
  * JUNGOL 4982
  *
- * CHT, stack rollback
+ * convex hull trick, stack
  * Date: 2024.3.10
  */
 
